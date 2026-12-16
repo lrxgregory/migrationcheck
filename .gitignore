@@ -1,0 +1,16 @@
+# Written by PrestaShop when the module list is displayed
+/config.xml
+/config_*.xml
+
+# Built by dev/build-zip.php
+/dist/
+
+# Private notes
+*.local.md
+
+# Tools
+/.impeccable/
+.DS_Store
+
+# Private work documents
+/aidd_docs/

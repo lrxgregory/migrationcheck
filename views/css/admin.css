@@ -1,0 +1,360 @@
+/* Migration check report (back office). Scoped under .glmc to never leak into the admin theme.
+   No @layer: the admin theme is not layered, so it would win over every rule here. */
+.glmc {
+  --glmc-blocking: #c0392b;
+  /* PrestaShop orange: too light for text on white, use --glmc-on-warning for the text */
+  --glmc-warning: #fab000;
+  --glmc-on-warning: #282b30;
+  --glmc-ready: #1e7040;
+  --glmc-muted: #5c656d;
+  --glmc-accent: #1f6f8b;
+  --glmc-text: #2b3238;
+  --glmc-surface: #f8f9fa;
+  --glmc-white: #fff;
+  --glmc-border: #cfd6dc;
+  --glmc-radius: 6px;
+  --glmc-gap-small: 0.5rem;
+  --glmc-gap: 0.75rem;
+  --glmc-gap-large: 1.5rem;
+  --glmc-duration: 200ms;
+  container-type: inline-size;
+}
+
+.glmc__form {
+  margin-block-end: var(--glmc-gap-large);
+}
+
+.glmc__intro {
+  margin-block-end: var(--glmc-gap);
+}
+
+/* Path: one step per row, then side by side when there is room */
+.glmc__path {
+  display: grid;
+  gap: var(--glmc-gap);
+  margin: 0 0 var(--glmc-gap);
+  padding: 0;
+  list-style: none;
+}
+
+.glmc__step {
+  display: grid;
+}
+
+.glmc__start,
+.glmc__level {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 2px solid var(--glmc-border);
+  border-radius: var(--glmc-radius);
+  color: var(--glmc-text);
+  text-align: start;
+}
+
+.glmc__start {
+  border-style: dashed;
+  background: var(--glmc-surface);
+}
+
+.glmc__level {
+  --glmc-level-color: var(--glmc-accent);
+  background: var(--glmc-white);
+  cursor: pointer;
+  transition: transform var(--glmc-duration) ease-out;
+
+  &:hover {
+    border-color: var(--glmc-level-color);
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--glmc-accent);
+    outline-offset: 2px;
+  }
+
+  &:active {
+    transform: none;
+  }
+}
+
+.glmc__level--blocked {
+  --glmc-level-color: var(--glmc-blocking);
+  border-color: var(--glmc-level-color);
+}
+
+.glmc__level--prepare {
+  --glmc-level-color: var(--glmc-warning);
+  --glmc-level-text: var(--glmc-on-warning);
+  border-color: var(--glmc-level-color);
+}
+
+.glmc__level--ready {
+  --glmc-level-color: var(--glmc-ready);
+  border-color: var(--glmc-level-color);
+}
+
+.glmc__level-number {
+  color: var(--glmc-muted);
+}
+
+.glmc__level-version {
+  font-size: 1.25em;
+}
+
+.glmc__level-action {
+  color: var(--glmc-level-text, var(--glmc-level-color));
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.glmc__form.is-loading .glmc__level {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.glmc__loading {
+  margin: 0;
+  color: var(--glmc-accent);
+  font-weight: 600;
+}
+
+.glmc__hint,
+.glmc__detail {
+  margin: 0;
+  color: var(--glmc-muted);
+}
+
+.glmc__summary {
+  padding: 1rem;
+  margin-block-end: var(--glmc-gap-large);
+  border: 2px solid var(--glmc-ready);
+  border-radius: var(--glmc-radius);
+  background: var(--glmc-surface);
+}
+
+.glmc__summary--blocked {
+  border-color: var(--glmc-blocking);
+}
+
+.glmc__summary--prepare {
+  border-color: var(--glmc-warning);
+}
+
+.glmc__advice {
+  margin-block: 0 var(--glmc-gap-large);
+  font-size: 1.1em;
+}
+
+.glmc__status {
+  margin-block: 0 var(--glmc-gap);
+  font-size: 1.4em;
+  font-weight: 600;
+}
+
+.glmc__progress-label {
+  display: block;
+  margin-block-end: 0.25rem;
+}
+
+.glmc__progress {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 30rem;
+  block-size: 0.75rem;
+  margin-block-end: var(--glmc-gap);
+  accent-color: var(--glmc-ready);
+}
+
+.glmc__gain {
+  margin-block-end: var(--glmc-gap);
+  color: var(--glmc-ready);
+  font-weight: 600;
+}
+
+.glmc__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--glmc-gap-small) var(--glmc-gap-large);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glmc__count--blocking {
+  color: var(--glmc-blocking);
+  font-weight: 600;
+}
+
+.glmc__count--warning {
+  padding-inline: 0.5rem;
+  border-radius: var(--glmc-radius);
+  color: var(--glmc-on-warning);
+  background: var(--glmc-warning);
+  font-weight: 600;
+}
+
+/* Areas: they appear one after the other */
+.glmc__areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: var(--glmc-gap);
+  margin: 0 0 var(--glmc-gap-large);
+  padding: 0;
+  list-style: none;
+}
+
+.glmc__area {
+  --glmc-area-color: var(--glmc-muted);
+  display: flex;
+  align-items: center;
+  gap: var(--glmc-gap);
+  padding: var(--glmc-gap);
+  border: 1px solid var(--glmc-border);
+  border-radius: var(--glmc-radius);
+  animation: glmc-appear 300ms ease-out backwards;
+
+  &:nth-child(2) { animation-delay: 80ms; }
+  &:nth-child(3) { animation-delay: 160ms; }
+  &:nth-child(4) { animation-delay: 240ms; }
+  &:nth-child(5) { animation-delay: 320ms; }
+  &:nth-child(6) { animation-delay: 400ms; }
+}
+
+.glmc__area--ok {
+  --glmc-area-color: var(--glmc-ready);
+}
+
+.glmc__area--warning {
+  --glmc-area-color: var(--glmc-warning);
+  --glmc-area-text: var(--glmc-on-warning);
+  --glmc-area-icon: var(--glmc-on-warning);
+}
+
+.glmc__area--blocked {
+  --glmc-area-color: var(--glmc-blocking);
+}
+
+.glmc__area-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25em;
+  block-size: 2.25em;
+  border-radius: 50%;
+  color: var(--glmc-area-icon, var(--glmc-white));
+  font-weight: 700;
+  background: var(--glmc-area-color);
+}
+
+.glmc__area-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.glmc__area-name {
+  color: var(--glmc-text);
+  font-weight: 600;
+}
+
+.glmc__area-result {
+  color: var(--glmc-area-text, var(--glmc-area-color));
+}
+
+.glmc__badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--glmc-radius);
+  color: var(--glmc-white);
+  font-size: 0.85em;
+  background: var(--glmc-muted);
+}
+
+.glmc__badge--blocking {
+  background: var(--glmc-blocking);
+}
+
+.glmc__badge--warning {
+  color: var(--glmc-on-warning);
+  background: var(--glmc-warning);
+}
+
+/* Header row of each group of findings */
+.glmc__group {
+  --glmc-group-color: var(--glmc-muted);
+
+  & > th {
+    padding: var(--glmc-gap);
+    border-inline-start: 4px solid var(--glmc-group-color);
+    color: var(--glmc-group-text, var(--glmc-group-color));
+    font-size: 1.15em;
+    text-align: start;
+    white-space: normal;
+    background: var(--glmc-surface);
+  }
+}
+
+.glmc__group--blocking {
+  --glmc-group-color: var(--glmc-blocking);
+}
+
+.glmc__group--move,
+.glmc__group--warning {
+  --glmc-group-color: var(--glmc-warning);
+  --glmc-group-text: var(--glmc-on-warning);
+}
+
+.glmc__group-note {
+  margin: 0.25rem 0 0;
+  color: var(--glmc-text);
+  font-size: 0.87em;
+  font-weight: 400;
+}
+
+/* The back office header is fixed: keep the target of the area links visible below it */
+.glmc__row {
+  scroll-margin-block-start: 10rem;
+}
+
+.glmc__location {
+  word-break: break-all;
+  white-space: normal;
+}
+
+.glmc__cta {
+  scroll-margin-block-start: 10rem;
+  margin-block-start: var(--glmc-gap-large);
+  padding: 1rem;
+  border: 1px solid var(--glmc-border);
+  border-radius: var(--glmc-radius);
+}
+
+.glmc__cta-title {
+  font-weight: 600;
+}
+
+@container (min-width: 700px) {
+  .glmc__path {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+}
+
+@keyframes glmc-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glmc__area {
+    animation: none;
+  }
+
+  .glmc__level {
+    transition: none;
+  }
+}
