@@ -64,48 +64,81 @@ class GlMigrationSourceFile
     /**
      * Is every use of this symbol preceded, in the same function, by a test on the PrestaShop version
      * or on the existence of the API? A hint, not a proof: the branches are not followed.
+     *
+     * @param string $symbol    see uses()
+     * @param string $removedIn version that removed it, e.g. "9.0"
      */
-    public function isGuarded($symbol)
+    public function isGuarded($symbol, $removedIn)
     {
-        $segments = preg_split('/::|->|\\\\/', rtrim($symbol, '('));
-        $name = preg_quote(end($segments), '/');
-        if (substr($symbol, -1) === '(') {
-            $pattern = '/(?:::|->)\s*' . $name . '\s*\(/i';
-        } else {
-            // Neither a method of that name, nor a class of the same name in another namespace.
-            $otherNamespace = strpos($symbol, '\\') === false ? '(?<!\w\\\\)' : '';
-            $pattern = '/(?<![\w$>:])(?<!function )' . $otherNamespace . $name . '(?:Core)?\b/i';
-        }
-        // An import runs nothing: only the places that use the class need a test.
+        // An import runs nothing: only the places that use the symbol need a test.
         $code = preg_replace('/\buse\s+[^;()]+;/', '', $this->code);
-        preg_match_all($pattern, $code, $matches, PREG_OFFSET_CAPTURE);
+        $positions = $this->usePositions($symbol, $code);
 
-        foreach ($matches[0] as $match) {
-            $start = max(0, $match[1] - self::GUARD_DISTANCE);
-            $before = substr($code, $start, $match[1] - $start);
-            $functionStart = strripos($before, 'function ');
-            if ($functionStart !== false) {
-                $before = substr($before, $functionStart);
+        foreach ($positions as $position) {
+            $start = max(0, $position - self::GUARD_DISTANCE);
+            $before = substr($code, $start, $position - $start);
+            // Named functions only: a closure runs under the tests of the function around it.
+            preg_match_all('/\bfunction\s+&?\s*\w+\s*\(/i', $before, $functions, PREG_OFFSET_CAPTURE);
+            $lastFunction = end($functions[0]);
+            if ($lastFunction !== false) {
+                $before = substr($before, $lastFunction[1]);
             }
-            if (!$this->hasUsefulGuard($before)) {
+            if (!$this->hasUsefulGuard($before, $removedIn)) {
                 return false;
             }
         }
 
-        return !empty($matches[0]);
+        return !empty($positions);
     }
 
     /**
-     * @param string $before code of the function, up to the use of the API
+     * Same rules as uses(): a method of the same name in another class is not a use of the symbol.
+     *
+     * @return array offsets in $code
      */
-    private function hasUsefulGuard($before)
+    private function usePositions($symbol, $code)
+    {
+        $name = strtolower(rtrim($symbol, '('));
+        $isMethod = strpos($name, '->') === 0;
+        $isStaticCall = strpos($name, '::') !== false;
+        if ($isMethod) {
+            $method = substr($name, 2);
+            $pattern = '/(\$this\s*)?->\s*' . preg_quote($method, '/') . '\s*\(/i';
+        } elseif ($isStaticCall) {
+            list($class, $method) = explode('::', $name);
+            $pattern = '/(?<![\w\\\\$])(' . self::NAME . ')\s*::\s*' . preg_quote($method, '/') . '\s*\(/i';
+        } else {
+            $segments = explode('\\', $name);
+            // Neither a method of that name, nor a class of the same name in another namespace.
+            $otherNamespace = count($segments) === 1 ? '(?<!\w\\\\)' : '';
+            $pattern = '/(?<![\w$>:])(?<!function )' . $otherNamespace . preg_quote(end($segments), '/') . '(?:Core)?\b/i';
+        }
+        preg_match_all($pattern, $code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
+        $positions = array();
+        foreach ($matches as $match) {
+            $isOwnMethod = $isMethod && isset($match[1]) && $match[1][0] !== '' && isset($this->methods[$method]);
+            $isOtherClass = $isStaticCall && $this->resolve($match[1][0]) !== $class;
+            if (!$isOwnMethod && !$isOtherClass) {
+                $positions[] = $match[0][1];
+            }
+        }
+
+        return $positions;
+    }
+
+    /**
+     * @param string $before    code of the function, up to the use of the API
+     * @param string $removedIn see isGuarded()
+     */
+    private function hasUsefulGuard($before, $removedIn)
     {
         $guard = '/version_compare\s*\(|_PS_VERSION_|compare_?\d{2}|(?:method|class)_exists\s*\(|is_callable\s*\(/i';
         $comparison = '/version_compare\s*\(\s*_PS_VERSION_\s*,\s*[\'"]([\d.]+)[\'"]\s*,\s*[\'"]([<>]=?|lt|le|gt|ge)[\'"]\s*\)/i';
         preg_match_all($comparison, $before, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
         foreach ($matches as $match) {
             $afterTest = substr($before, $match[0][1] + strlen($match[0][0]));
-            if (!$this->alwaysRunsIn8($match[1][0], $match[2][0], $afterTest)) {
+            if (!$this->alwaysRunsAfter($removedIn, $match[1][0], $match[2][0], $afterTest)) {
                 return true;
             }
         }
@@ -116,13 +149,18 @@ class GlMigrationSourceFile
 
     /**
      * "if (version >= 1.7) { here }" and "if (version < 1.4) {...} else { here }" protect nothing:
-     * this code also runs in PrestaShop 8 and 9.
+     * this code also runs in the version that removed the API. Neither does "if (version >= 8) { here }"
+     * for an API removed in 9.
      *
+     * @param string $removedIn see isGuarded()
+     * @param string $version   version written in the test
      * @param string $afterTest code between the version test and the use of the API
      */
-    private function alwaysRunsIn8($version, $operator, $afterTest)
+    private function alwaysRunsAfter($removedIn, $version, $operator, $afterTest)
     {
-        if (version_compare($version, '8', '>=')) {
+        // Major only: for PHP, "8" is lower than "8.0".
+        $removedInMajor = (string) (int) $removedIn;
+        if (version_compare($version, $removedInMajor, '>=')) {
             return false;
         }
         $depth = substr_count($afterTest, '{') - substr_count($afterTest, '}');

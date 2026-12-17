@@ -63,6 +63,12 @@ put('modules/labtwice/Twice.php', 'use PrestaShop\PrestaShop\Adapter\Presenter\C
 use PrestaShop\PrestaShop\Adapter\Presenter\Cart\CartLazyArray;
 if (version_compare(_PS_VERSION_, "8.0", ">=")) { ' . $valid . ' } else { ' . $old . ' }');
 
+put('modules/labversion/labversion.php', 'class Labversion extends Module {
+    function price() { if (version_compare(_PS_VERSION_, "8.0", ">=")) { return Tools::displayPrice(1); } } }');
+put('modules/labcipher/labcipher.php', 'class Labcipher extends Module {
+    function hash() { if (version_compare(_PS_VERSION_, "9.0", "<")) { return Tools::encrypt(1); } }
+    function other($cipher) { return $cipher->encrypt(1); } }');
+
 put('modules/labbig/labbig.php', 'class Labbig extends Module {}');
 for ($index = 0; $index < 400; ++$index) {
     put('modules/labbig/src/File' . $index . '.php', 'class File' . $index . ' {}');
@@ -79,6 +85,8 @@ class Module
             array('name' => 'labtwice', 'version' => '1.9.0'),
             array('name' => 'labbig', 'version' => '1.0.0'), // no version in its file
             array('name' => 'labnative', 'version' => '2.0.0'),
+            array('name' => 'labversion', 'version' => '1.0.0'),
+            array('name' => 'labcipher', 'version' => '1.0.0'),
         );
     }
 }
@@ -182,6 +190,14 @@ $expected = array(
 foreach ($expected as $title => $severity) {
     $actual = severityOf($findings, $title);
     check("$severity: $title" . ($actual === $severity ? '' : " (got: $actual)"), $actual === $severity);
+}
+$expected9 = array(
+    'Module labversion uses 1 removed API(s)' => 'blocking', // its test keeps 9, which removed the API
+    'Module labcipher may use 1 removed API(s)' => 'warning', // the call without a test is not the one of Tools
+);
+foreach ($expected9 as $title => $severity) {
+    $actual = severityOf($findings9, $title);
+    check("to 9, $severity: $title" . ($actual === $severity ? '' : " (got: $actual)"), $actual === $severity);
 }
 $metaTitle = 'Manual override of Meta';
 $metaLocation = isset($findings[$metaTitle]) ? $findings[$metaTitle]['location'] : '';

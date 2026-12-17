@@ -994,7 +994,7 @@ class GlMigrationScanner
             $kind = 'certain';
             if (in_array($symbol, $ambiguousSymbols, true)) {
                 $kind = 'ambiguous';
-            } elseif ($isFileFor17 || $source->isGuarded($symbol)) {
+            } elseif ($isFileFor17 || $source->isGuarded($symbol, $version)) {
                 $kind = 'guarded';
             }
             $found[$symbol] = array('version' => $version, 'kind' => $kind);

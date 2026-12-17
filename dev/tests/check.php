@@ -302,7 +302,26 @@ $samples = array(
 foreach ($samples as $sample) {
     list($expectedGuard, $code) = $sample;
     $source = new GlMigrationSourceFile('<?php class Lab { ' . $code . ' }');
-    check($code, $source->isGuarded('Tools::jsonEncode(') === $expectedGuard);
+    check($code, $source->isGuarded('Tools::jsonEncode(', '8.0') === $expectedGuard);
+}
+
+echo "Version tests depend on the version that removed the API\n";
+$samples = array(
+    array(false, 'function a() { if (version_compare(_PS_VERSION_, "8.0", ">=")) { return Tools::encrypt(1); } }'),
+    array(false, 'function a() { if (version_compare(_PS_VERSION_, "8", "<")) { return 1; } else { return Tools::encrypt(1); } }'),
+    array(true, 'function a() { if (version_compare(_PS_VERSION_, "9", "<")) { return Tools::encrypt(1); } }'),
+    array(true, 'function a() { if (version_compare(_PS_VERSION_, "9.0.0", ">=")) { return 1; } else { return Tools::encrypt(1); } }'),
+    // Same method name in another class.
+    array(true, 'function a() { if (version_compare(_PS_VERSION_, "9.0", "<")) { return Tools::encrypt(1); } } function b($cipher) { return $cipher->encrypt(1); }'),
+    array(true, 'function encrypt() { if (version_compare(_PS_VERSION_, "9.0", "<")) { return Tools::encrypt(1); } } function b() { return self::encrypt(); }'),
+    array(false, 'function a() { if (version_compare(_PS_VERSION_, "9.0", "<")) { return Tools::encrypt(1); } } function b() { return ToolsCore::encrypt(1); }'),
+    // The test is outside the closure.
+    array(true, 'function a($list) { if (version_compare(_PS_VERSION_, "9.0", "<")) { return array_map(function ($item) { return Tools::encrypt($item); }, $list); } }'),
+);
+foreach ($samples as $sample) {
+    list($expectedGuard, $code) = $sample;
+    $source = new GlMigrationSourceFile('<?php class Lab { ' . $code . ' }');
+    check($code, $source->isGuarded('Tools::encrypt(', '9.0') === $expectedGuard);
 }
 
 echo "Route\n";
