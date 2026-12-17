@@ -27,6 +27,13 @@ class GlMigrationSourceFile
     private $staticCalls = array();
     private $methodCalls = array();
 
+    // Lowercase symbol => symbol as written, see requiredApis().
+    private $requiredApis = array();
+
+    // Lowercase set of the methods called with $this->, self:: or static::, as "parent::method(".
+    private $inheritedApis = array();
+    private $usesTraits = false;
+
     // Member name ("method", "$property" or "CONSTANT") => module named in the comment PrestaShop
     // writes above it, null if none.
     private $members = array();
@@ -59,6 +66,28 @@ class GlMigrationSourceFile
         }
 
         return isset($this->classes[$name]);
+    }
+
+    /**
+     * Classes and methods this code cannot run without: static ones, and those inherited from the
+     * parent class, called with $this->. An import, a parameter type, instanceof
+     * or Name::class break nothing when the class is missing. Parent classes: see declarations().
+     *
+     * @return array lowercase symbol => symbol, "Class::method(" or a full class name
+     */
+    public function requiredApis()
+    {
+        return $this->requiredApis;
+    }
+
+    /**
+     * The class calls its own method, and a trait may provide it as well as the parent class.
+     *
+     * @param string $symbol see requiredApis()
+     */
+    public function mayComeFromTrait($symbol)
+    {
+        return $this->usesTraits && isset($this->inheritedApis[strtolower($symbol)]);
     }
 
     /**
@@ -106,19 +135,29 @@ class GlMigrationSourceFile
             $pattern = '/(\$this\s*)?->\s*' . preg_quote($method, '/') . '\s*\(/i';
         } elseif ($isStaticCall) {
             list($class, $method) = explode('::', $name);
-            $pattern = '/(?<![\w\\\\$])(' . self::NAME . ')\s*::\s*' . preg_quote($method, '/') . '\s*\(/i';
+            $pattern = '/(?:(?<![\w\\\\$])(' . self::NAME . ')\s*::|\$this\s*->)\s*' . preg_quote($method, '/') . '\s*\(/i';
         } else {
             $segments = explode('\\', $name);
+            $names = array(preg_quote(end($segments), '/'));
+            foreach ($this->imports as $alias => $fullName) {
+                if (strtolower($fullName) === $name) {
+                    $names[] = preg_quote($alias, '/'); // use Name as Alias;
+                }
+            }
             // Neither a method of that name, nor a class of the same name in another namespace.
             $otherNamespace = count($segments) === 1 ? '(?<!\w\\\\)' : '';
-            $pattern = '/(?<![\w$>:])(?<!function )' . $otherNamespace . preg_quote(end($segments), '/') . '(?:Core)?\b/i';
+            $pattern = '/(?<![\w$>:])(?<!function )' . $otherNamespace . '(?:' . implode('|', $names) . ')(?:Core)?\b'
+                . '(?!\s+&?\s*(?:\.\.\.)?\$)/i'; // a parameter type runs nothing
         }
         preg_match_all($pattern, $code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
 
+        $headers = $isStaticCall ? $this->classHeaders($code) : array();
         $positions = array();
         foreach ($matches as $match) {
             $isOwnMethod = $isMethod && isset($match[1]) && $match[1][0] !== '' && isset($this->methods[$method]);
-            $isOtherClass = $isStaticCall && $this->resolve($match[1][0]) !== $class;
+            $writtenName = isset($match[1]) ? $match[1][0] : 'self'; // $this->method()
+            $isOtherClass = $isStaticCall
+                && strtolower($this->calledClass($writtenName, $method, $headers, $match[0][1])) !== $class;
             if (!$isOwnMethod && !$isOtherClass) {
                 $positions[] = $match[0][1];
             }
@@ -203,9 +242,8 @@ class GlMigrationSourceFile
      */
     public function declarations()
     {
-        $classPattern = '/(?<![:\w$])(?:class|trait|interface)\s+(?!extends\b|implements\b)(\w+)(?:\s+extends\s+(' . self::NAME . '))?/i';
         $methodPattern = '/((?:\b(?:abstract|final|public|protected|private|static)\s+)*)function\s+&?\s*(\w+)\s*\(/i';
-        preg_match_all($classPattern, $this->code, $classes, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        $classes = $this->classHeaders($this->code);
         preg_match_all($methodPattern, $this->code, $methods, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
 
         $declarations = array();
@@ -231,6 +269,51 @@ class GlMigrationSourceFile
         }
 
         return $declarations;
+    }
+
+    /**
+     * @return array matches with their offset in $code: 1 = class name, 2 = parent as written, if any
+     */
+    private function classHeaders($code)
+    {
+        $pattern = '/(?<![:\w$])(?:class|trait|interface)\s+(?!extends\b|implements\b)(\w+)(?:\s+extends\s+(' . self::NAME . '))?/i';
+        preg_match_all($pattern, $code, $headers, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
+        return $headers;
+    }
+
+    /**
+     * Class whose method is called. parent:: is the parent class, and so are self:: and static::
+     * when this file does not declare the method: it is inherited.
+     *
+     * @param string $name     class as written before "::"
+     * @param array  $headers  see classHeaders()
+     * @param int    $position offset of the call, in the same code as $headers
+     *
+     * @return string full name without "Core", empty for a method of this file or a class without parent
+     */
+    private function calledClass($name, $method, array $headers, $position)
+    {
+        if (!$this->isRelativeClass($name)) {
+            return $this->withoutCore($this->fullName($name));
+        }
+        if (strtolower($name) !== 'parent' && isset($this->methods[strtolower($method)])) {
+            return '';
+        }
+        $parent = '';
+        foreach ($headers as $header) {
+            if ($header[0][1] > $position) {
+                break;
+            }
+            $parent = isset($header[2]) ? $header[2][0] : '';
+        }
+
+        return $parent === '' ? '' : $this->withoutCore($this->fullName($parent));
+    }
+
+    private function isRelativeClass($name)
+    {
+        return in_array(strtolower($name), array('self', 'static', 'parent'), true);
     }
 
     /**
@@ -409,21 +492,53 @@ class GlMigrationSourceFile
                 $this->classes[$this->resolve($name)] = true;
             }
         }
+
+        $namePattern = self::NAME;
+        preg_match_all('/\b(?:new|implements)\s+(' . $namePattern . '(?:\s*,\s*' . $namePattern . ')*)/i', $this->code, $matches);
+        foreach ($matches[1] as $names) {
+            foreach (preg_split('/\s*,\s*/', $names) as $name) {
+                $this->addRequiredApi($this->withoutCore($this->fullName($name)));
+            }
+        }
     }
 
     private function readCalls()
     {
         $staticPattern = '/(?<![\w\\\\$])(' . self::NAME . ')\s*::\s*(\$?\w+)\s*(\(?)/';
-        preg_match_all($staticPattern, $this->code, $matches, PREG_SET_ORDER);
+        preg_match_all($staticPattern, $this->code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        $headers = $this->classHeaders($this->code);
         foreach ($matches as $match) {
-            $class = $this->resolve($match[1]);
-            $isNativeAttribute = $class === 'attribute' && preg_match('/^(TARGET_\w+|IS_REPEATABLE)$/', $match[2]);
-            if (!$isNativeAttribute) {
+            $writtenName = $match[1][0];
+            $member = $match[2][0];
+            $className = $this->calledClass($writtenName, $member, $headers, $match[0][1]);
+            if ($className === '') {
+                continue;
+            }
+            $class = strtolower($className);
+            $isNativeAttribute = $class === 'attribute' && preg_match('/^(TARGET_\w+|IS_REPEATABLE)$/', $member);
+            // A parent class is already known from "extends".
+            if (!$isNativeAttribute && !$this->isRelativeClass($writtenName)) {
                 $this->classes[$class] = true;
+                if (strtolower($member) !== 'class') {
+                    $this->addRequiredApi($className);
+                }
             }
-            if ($match[3] === '(') {
-                $this->staticCalls[$class . '::' . strtolower($match[2])] = true;
+            if ($match[3][0] === '(') {
+                $this->addMethodCall($className, $member, $writtenName);
             }
+        }
+
+        // $this->method() is inherited like self::method().
+        preg_match_all('/\$this\s*->\s*(\w+)\s*\(/', $this->code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        foreach ($matches as $match) {
+            $className = $this->calledClass('self', $match[1][0], $headers, $match[0][1]);
+            if ($className !== '') {
+                $this->addMethodCall($className, $match[1][0], 'self');
+            }
+        }
+        if (!empty($headers)) {
+            $classBodies = substr($this->code, $headers[0][0][1]);
+            $this->usesTraits = preg_match('/\buse\s+[^;(){}]+[;{]/', $classBodies) === 1;
         }
 
         preg_match_all('/(\$this\s*)?->\s*(\w+)\s*\(/', $this->code, $matches, PREG_SET_ORDER);
@@ -437,16 +552,35 @@ class GlMigrationSourceFile
     }
 
     /**
-     * Full lowercase class name. "ToolsCore" is the same API as "Tools".
+     * @param string $className   see calledClass()
+     * @param string $writtenName class as written before "::"
      */
+    private function addMethodCall($className, $method, $writtenName)
+    {
+        $symbol = $className . '::' . $method . '(';
+        $this->addRequiredApi($symbol);
+        $this->staticCalls[strtolower($className . '::' . $method)] = true;
+        if ($this->isRelativeClass($writtenName) && strtolower($writtenName) !== 'parent') {
+            $this->inheritedApis[strtolower($symbol)] = true;
+        }
+    }
+
+    private function addRequiredApi($symbol)
+    {
+        $this->requiredApis[strtolower($symbol)] = $symbol;
+    }
+
     private function resolve($name)
     {
-        $fullName = $this->fullName($name);
-        if (strpos($fullName, '\\') === false) {
-            $fullName = preg_replace('/Core$/', '', $fullName);
-        }
+        return strtolower($this->withoutCore($this->fullName($name)));
+    }
 
-        return strtolower($fullName);
+    /**
+     * "ToolsCore" is the same API as "Tools".
+     */
+    private function withoutCore($fullName)
+    {
+        return strpos($fullName, '\\') === false ? preg_replace('/Core$/', '', $fullName) : $fullName;
     }
 
     private function fullName($name)

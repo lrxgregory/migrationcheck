@@ -45,7 +45,7 @@ $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_a109c842ed603d2614e0e
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_4d999521a0d14fdf34ef3a2b0b749861'] = 'Une partie a été installée par un module qui n\'est plus présent : {modules}.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_19c863f4a8ae623c89bf0ef7c87178e3'] = 'Cette classe du cœur a beaucoup changé dans les versions récentes : testez cet override en priorité.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_7ac7378c4de7326c2eb38861c331db73'] = '{count} module(s) dont la mise à jour n\'est pas terminée';
-$_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_9232238603ec88cd75dc8377f3e55c75'] = 'Leurs fichiers sont plus récents que la version installée dans la boutique. Cliquez sur « Mettre à jour » dans le gestionnaire de modules avant de mettre à jour PrestaShop. Format : version installée → version des fichiers.';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_d51c284810917b31a569e05ae5a2a98b'] = 'Leurs fichiers sont plus récents que la version installée dans la boutique. Mettez-les à jour dans le gestionnaire de modules avant de mettre à jour PrestaShop. Format : version installée → version des fichiers.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_a8ec72180e2719bd680a714620733b3b'] = 'Nouvelles versions de vos modules non vérifiées';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_f5e178da6801eb73e0c63bcfa4531038'] = 'Ce diagnostic ne sait pas s\'il existe des versions plus récentes. Regardez dans le gestionnaire de modules, puis sur le site de chaque éditeur.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_a00c85f164ac2d81d9bb2e7af1382d17'] = 'Le module {module} utilise le hook supprimé {hook}';
@@ -54,6 +54,7 @@ $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_9461c121b6ccb7d637802
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_ee95e1d9ce770302c6df9edcc0c34382'] = 'Encore appelé par les anciennes pages d\'administration de PrestaShop {target}, mais plus par la page produit.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_02c96100fe0c56db2bd2e5f89c9a3524'] = 'Cherchez d\'abord une version plus récente du module : cela suffit souvent. Sinon, il faut corriger son code.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_79d1e7a42fd90e1ffc7c2a2d43dcd256'] = 'Le module semble adapter son code à la version de PrestaShop : testez-le, et cherchez une version plus récente.';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_5a69e09a961d377a70c1f039b923133f'] = 'Appelée sur une classe qui utilise aussi des traits : vérifiez que l\'un d\'eux fournit cette méthode.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_d0386dab0f4b46d1cc6b7b3f48aef6e0'] = 'Nom de méthode courant : vérifiez que l\'objet est bien celui de PrestaShop.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_6be77490a84ce6acc7354df3b2bd2074'] = 'Le module {module} utilise {count} API supprimée(s)';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_f20f40c7005443061dd7c9f1468cfced'] = 'Le module {module} utilise peut-être {count} API supprimée(s)';
@@ -95,6 +96,8 @@ $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_511ad20b830405120e69d
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_21fcf29446356b7dc7d83e64a8a1ad32'] = '{count} fichier(s) du cœur manquant(s)';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_8617c428c89f27779c404af9f0615658'] = 'Supprimés à la main, ou oubliés par une mise à jour ou un transfert incomplet.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_6a5f73fb03d1de033f5d587bc1ca0d0a'] = 'et {count} de plus';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_6b18ddef8aca1dcf1bb6a0f41c02772d'] = 'Fichiers du thème par défaut non vérifiés : {theme}';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_d0cda99df96228c99b587e4e4e7dbdce'] = 'Seul son nom a été lu. Les modifications faites à la main dans ses fichiers ne sont pas détectées, et une mise à jour peut les écraser : comparez-les avec le thème d\'origine.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_93e53be34869f7d59771b68042622eb5'] = 'Thème personnalisé : {theme}';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_aafdc8d3d30b9f96e977ed8e56806b73'] = 'L\'assistant de mise à jour ne met pas les thèmes à jour. Il faut vérifier les templates qui utilisent des variables Smarty supprimées ou les anciens contrôleurs de catégories, de marques et de magasins.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationsignature_37bed00a583d89605b036c44843947d1'] = 'la méthode du cœur est désormais finale';

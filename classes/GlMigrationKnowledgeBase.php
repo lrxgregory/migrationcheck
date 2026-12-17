@@ -109,6 +109,9 @@ class GlMigrationKnowledgeBase
      * Code patterns removed in each version. A target inherits the removals of earlier
      * versions (a 1.7 shop going to 9 hits both lists).
      *
+     * The classes and static methods missing here are found by GlMigrationRemovedApis, which only knows
+     * the major version. This list is needed for the object methods and the constants.
+     *
      * Key = symbol looked up by GlMigrationSourceFile::uses(), value = version that removed it:
      * "Class::method(", "->method(", "_CONSTANT_", or a class name with its full namespace.
      * List checked against the 1.7.8, 8.0.0 and 9.0.0 sources on 2026-12-16.
@@ -154,7 +157,7 @@ class GlMigrationKnowledgeBase
             'Order::getDiscounts(' => '9.0', '->getDiscounts(' => '9.0',
             'Order::getOrderByCartId(' => '9.0', 'Order::getOrderIdsByStatus(' => '9.0',
             'Currency::getConversationRate(' => '9.0', 'SpecificPrice::setPriorities(' => '9.0',
-            'Tab::getClassName(' => '9.0', 'Tab::getTabByIdProfile(' => '9.0',
+            'Tab::getTabByIdProfile(' => '9.0',
             'PrestaShopAutoload' => '9.0',
             // The classes of the same name in Adapter\Presenter\Product are still valid.
             'PrestaShop\\PrestaShop\\Core\\Product\\ProductPresenter' => '9.0',

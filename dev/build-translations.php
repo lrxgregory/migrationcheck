@@ -1,7 +1,7 @@
 <?php
 /**
  * Generates translations/fr.php from dev/texts-fr.php. Fails if a text of the module has no
- * translation, or if a translation is no longer used.
+ * translation, if a translation is no longer used, or if a text has a character escaped twice.
  *
  * Usage: php dev/build-translations.php
  */
@@ -40,6 +40,14 @@ foreach ($sources as $source => $definition) {
 $unused = array_keys(array_diff_key($french, $used));
 if ($missing || $unused) {
     fwrite(STDERR, "Missing:\n  " . implode("\n  ", $missing) . "\nUnused:\n  " . implode("\n  ", $unused) . "\n");
+    exit(1);
+}
+
+// Module::l() and the template both escape HTML: these characters would be displayed as &quot; or &amp;.
+$allTexts = array_merge(array_keys($french), array_values($french));
+$escapedTwice = preg_grep('/["<>&]/', $allTexts);
+if ($escapedTwice) {
+    fwrite(STDERR, "Remove the characters \" < > & from:\n  " . implode("\n  ", $escapedTwice) . "\n");
     exit(1);
 }
 

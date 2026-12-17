@@ -93,6 +93,7 @@ class Tools
 class Db
 {
     public static $damaged = true;
+    public static $themes = array('classic');
 
     public static function getInstance()
     {
@@ -103,6 +104,14 @@ class Db
     {
         if (strpos($sql, 'information_schema') !== false) {
             return shopColumns(self::$damaged);
+        }
+        if (strpos($sql, 'theme_name') !== false) {
+            $rows = array();
+            foreach (self::$themes as $theme) {
+                $rows[] = array('theme_name' => $theme);
+            }
+
+            return $rows;
         }
 
         return array(array('module' => 'labblocking', 'hook' => 'actionAdminLoginControllerBefore'));
@@ -176,6 +185,7 @@ $common = array(
     'Module labblocking declares support up to 1.7.99.99' => 'warning',
     '1 module(s) without declared compatibility' => 'warning',
     'Newer versions of your modules not checked' => 'info',
+    'Files of the default theme not checked: classic' => 'info',
 );
 if (GlMigrationSchema::reference(_PS_VERSION_) === null) {
     echo "Database structures not generated yet (make schemas): comparison not tested\n";
@@ -257,6 +267,7 @@ $expected17 = array(
     'Override of Tag by module labwarning' => 'warning',
     '1 module(s) without declared compatibility' => 'warning',
     'Newer versions of your modules not checked' => 'info',
+    'Files of the default theme not checked: classic' => 'info',
     '1 core table(s) missing' => 'blocking',
     '1 core column(s) missing' => 'blocking',
     '1 column(s) added to core tables' => 'warning',
@@ -324,6 +335,54 @@ foreach ($samples as $sample) {
     check($code, $source->isGuarded('Tools::encrypt(', '9.0') === $expectedGuard);
 }
 
+$aliased = new GlMigrationSourceFile('<?php use Lab\Removed as Old; class Lab { function a() { if (version_compare(_PS_VERSION_, "8.0", "<")) { return new Old(); } } function b(Old $old) {} }');
+check('aliased class under a test, type elsewhere', $aliased->isGuarded('Lab\Removed', '8'));
+
+echo "Calls to self::, static::, parent:: and \$this->\n";
+$samples = array(
+    array('Tools::encrypt(', 'class Tools extends ToolsCore { function a() { return self::encrypt(1); } }'),
+    array('Tools::encrypt(', 'class Tools extends ToolsCore { function a() { return static::encrypt(1); } }'),
+    array('Tools::encrypt(', 'class Tools extends ToolsCore { static function encrypt($a) { return parent::encrypt($a); } }'),
+    array('Tools::encrypt(', 'namespace Lab; class Sub extends \Tools { function a() { return self::encrypt(1); } }'),
+    array('Tools::encrypt(', 'class Tools extends ToolsCore { function a() { return $this->encrypt(1); } }'),
+    array('', 'class Tools extends ToolsCore { function encrypt($a) { return $a; } function a() { return $this->encrypt(1); } }'),
+    array('', 'class Tools extends ToolsCore { function a() { return $this->cipher->encrypt(1); } }'),
+    array('', 'class Tools extends ToolsCore { static function encrypt($a) { return $a; } function a() { return self::encrypt(1); } }'),
+    array('', 'class Lab { function a() { return self::encrypt(1); } }'),
+    array('', 'class First extends ToolsCore {} class Second extends LabParent { function a() { return self::encrypt(1); } }'),
+);
+foreach ($samples as $sample) {
+    list($expectedSymbol, $code) = $sample;
+    $source = new GlMigrationSourceFile('<?php ' . $code);
+    $isExpected = $expectedSymbol !== '';
+    $isRequired = in_array('Tools::encrypt(', $source->requiredApis(), true);
+    check($code, $source->uses('Tools::encrypt(') === $isExpected && $isRequired === $isExpected);
+}
+$code = 'class Tools extends ToolsCore { function a() { if (version_compare(_PS_VERSION_, "9.0", "<")) { return self::encrypt(1); } } }';
+$guarded = new GlMigrationSourceFile('<?php use Lab\SomethingLong; ' . $code);
+check('self:: under a version test', $guarded->isGuarded('Tools::encrypt(', '9.0'));
+
+$code = 'class Tools extends ToolsCore { function a() { if (version_compare(_PS_VERSION_, "9.0", "<")) { return $this->encrypt(1); } } }';
+$guarded = new GlMigrationSourceFile('<?php ' . $code);
+check('$this-> under a version test', $guarded->isGuarded('Tools::encrypt(', '9.0'));
+
+echo "List of removed APIs\n";
+$removedLists = array('8' => array('1.7', '8.0'), '9' => array('8', '9.0'));
+foreach ($removedLists as $target => $definition) {
+    list($previousMajor, $version) = $definition;
+    $previousCore = new GlMigrationCoreClasses($previousMajor);
+    $nextCore = new GlMigrationCoreClasses((string) $target);
+    $removedApis = new GlMigrationRemovedApis(array($previousMajor => $previousCore, $target => $nextCore));
+    $wrong = array();
+    foreach (GlMigrationKnowledgeBase::removedSymbols((string) $target) as $symbol => $removedIn) {
+        $isComparable = $removedIn === $version && strpos($symbol, '->') !== 0 && strpos($symbol, '_') !== 0;
+        if ($isComparable && $removedApis->removedIn($symbol) !== (string) $target) {
+            $wrong[] = $symbol;
+        }
+    }
+    check("removed in $target, as in the core classes " . implode(', ', $wrong), empty($wrong));
+}
+
 echo "Route\n";
 $routes = array(
     '1.6.1.24' => array('8', '9'),
@@ -367,6 +426,15 @@ if (GlMigrationSchema::reference(_PS_VERSION_) !== null) {
 }
 $expectedFiles = 'info: Core files identical to PrestaShop ' . _PS_VERSION_;
 check($expectedFiles, findingsOf('files') === array($expectedFiles));
+
+echo "Themes of every shop\n";
+$themeFiles = 'info: Files of the default theme not checked: classic';
+check($themeFiles, findingsOf('theme') === array($themeFiles));
+Db::$themes = array('classic', 'labtheme');
+$customTheme = 'warning: Custom theme: labtheme';
+check($customTheme, in_array($customTheme, findingsOf('theme'), true));
+Db::$themes = array();
+check('no row: theme of the current shop', findingsOf('theme') === array($themeFiles));
 
 echo "List of core files\n";
 GlMigrationCoreFiles::$listFile = $shopRoot . '/absent.txt';
