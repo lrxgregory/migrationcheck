@@ -87,6 +87,16 @@ put('modules/labtrait/labtrait.php', 'class Labtrait extends Module {}');
 put('modules/labtrait/controllers/front/ajax.php', 'class LabtraitAjaxModuleFrontController extends ModuleFrontController {
     use LabAjaxTrait;
     function initContent() { $this->ajaxDie("{}"); } }');
+// Declared compatibility, compared with the exact version: 8.2.9.
+put('modules/labmax80/labmax80.php', 'class Labmax80 extends Module { public function __construct() {
+    $this->ps_versions_compliancy = array("min" => "1.7", "max" => "8.0.0"); } }');
+put('modules/labmax8only/labmax8only.php', 'class Labmax8only extends Module { public function __construct() {
+    $this->ps_versions_compliancy = array("min" => "1.7", "max" => "8.0"); } }');
+put('modules/labmax82/labmax82.php', 'class Labmax82 extends Module { public function __construct() {
+    $this->ps_versions_compliancy = array("min" => "1.7", "max" => "8.2.9"); } }');
+put('modules/labmax8/labmax8.php', 'class Labmax8 extends Module { public function __construct() {
+    $this->ps_versions_compliancy = array("min" => "1.7", "max" => "8"); } }');
+
 put('modules/labown/labown.php', 'class Labown extends Module { function a() { return new FileUploader(); } }');
 put('modules/labown/classes/FileUploader.php', 'class FileUploader {}');
 
@@ -111,6 +121,10 @@ class Module
             array('name' => 'labremoved', 'version' => '1.0.0'),
             array('name' => 'labharmless', 'version' => '1.0.0'),
             array('name' => 'labown', 'version' => '1.0.0'),
+            array('name' => 'labmax80', 'version' => '1.0.0'),
+            array('name' => 'labmax8only', 'version' => '1.0.0'),
+            array('name' => 'labmax82', 'version' => '1.0.0'),
+            array('name' => 'labmax8', 'version' => '1.0.0'),
             array('name' => 'labajax', 'version' => '1.0.0'),
             array('name' => 'labtrait', 'version' => '1.0.0'),
         );
@@ -205,6 +219,10 @@ $expected = array(
     'Manual override of Alias' => 'absent', // empty class
     'Module labguard uses 1 removed API(s)' => 'blocking', // one use out of two has no version test
     'Module labguard declares support up to 1.6.9' => 'absent', // only in a comment
+    'Module labmax80 declares support up to 8.0.0' => 'warning',
+    'Module labmax8only declares support up to 8.0' => 'warning',
+    'Module labmax82 declares support up to 8.2.9' => 'absent',
+    'Module labmax8 declares support up to 8' => 'absent', // every 8.x
     'Module labtwice: 1 class(es) to compare with PrestaShop 8.2.9' => 'warning',
     'Module labtwice: 1 class(es) incompatible with PrestaShop 8.2.9' => 'absent',
     '1 module(s) too large to be fully checked' => 'warning',

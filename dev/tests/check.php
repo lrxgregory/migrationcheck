@@ -93,6 +93,7 @@ class Tools
 class Db
 {
     public static $damaged = true;
+    public static $themes = array('classic');
 
     public static function getInstance()
     {
@@ -103,6 +104,14 @@ class Db
     {
         if (strpos($sql, 'information_schema') !== false) {
             return shopColumns(self::$damaged);
+        }
+        if (strpos($sql, 'theme_name') !== false) {
+            $rows = array();
+            foreach (self::$themes as $theme) {
+                $rows[] = array('theme_name' => $theme);
+            }
+
+            return $rows;
         }
 
         return array(array('module' => 'labblocking', 'hook' => 'actionAdminLoginControllerBefore'));
@@ -176,6 +185,7 @@ $common = array(
     'Module labblocking declares support up to 1.7.99.99' => 'warning',
     '1 module(s) without declared compatibility' => 'warning',
     'Newer versions of your modules not checked' => 'info',
+    'Files of the default theme not checked: classic' => 'info',
 );
 if (GlMigrationSchema::reference(_PS_VERSION_) === null) {
     echo "Database structures not generated yet (make schemas): comparison not tested\n";
@@ -257,6 +267,7 @@ $expected17 = array(
     'Override of Tag by module labwarning' => 'warning',
     '1 module(s) without declared compatibility' => 'warning',
     'Newer versions of your modules not checked' => 'info',
+    'Files of the default theme not checked: classic' => 'info',
     '1 core table(s) missing' => 'blocking',
     '1 core column(s) missing' => 'blocking',
     '1 column(s) added to core tables' => 'warning',
@@ -415,6 +426,15 @@ if (GlMigrationSchema::reference(_PS_VERSION_) !== null) {
 }
 $expectedFiles = 'info: Core files identical to PrestaShop ' . _PS_VERSION_;
 check($expectedFiles, findingsOf('files') === array($expectedFiles));
+
+echo "Themes of every shop\n";
+$themeFiles = 'info: Files of the default theme not checked: classic';
+check($themeFiles, findingsOf('theme') === array($themeFiles));
+Db::$themes = array('classic', 'labtheme');
+$customTheme = 'warning: Custom theme: labtheme';
+check($customTheme, in_array($customTheme, findingsOf('theme'), true));
+Db::$themes = array();
+check('no row: theme of the current shop', findingsOf('theme') === array($themeFiles));
 
 echo "List of core files\n";
 GlMigrationCoreFiles::$listFile = $shopRoot . '/absent.txt';

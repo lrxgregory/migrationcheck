@@ -56,6 +56,8 @@ return array(
     'They were not checked. Fix their permissions on the server, then run the diagnostic again.' => 'Ils n\'ont pas été vérifiés. Corrigez leurs droits d\'accès sur le serveur, puis relancez le diagnostic.',
     'PrestaShop {version} cannot be updated in place' => 'PrestaShop {version} ne peut pas être mis à jour directement',
     'From 1.6, the usual path is a fresh install of the target version with a data migration.' => 'Depuis la 1.6, la méthode habituelle est une nouvelle installation de la version cible, suivie d\'une migration des données.',
+    'Files of the default theme not checked: {theme}' => 'Fichiers du thème par défaut non vérifiés : {theme}',
+    'Only its name was read. Changes made by hand in its files are not detected, and an update can overwrite them: compare them with the original theme.' => 'Seul son nom a été lu. Les modifications faites à la main dans ses fichiers ne sont pas détectées, et une mise à jour peut les écraser : comparez-les avec le thème d\'origine.',
     'Custom theme: {theme}' => 'Thème personnalisé : {theme}',
     'Themes are not updated by the update assistant. Templates relying on removed Smarty variables or on the legacy category, brand and store controllers must be checked.' => 'L\'assistant de mise à jour ne met pas les thèmes à jour. Il faut vérifier les templates qui utilisent des variables Smarty supprimées ou les anciens contrôleurs de catégories, de marques et de magasins.',
 
@@ -107,7 +109,7 @@ return array(
     '{count} module file(s) too large to be checked' => '{count} fichier(s) de module trop volumineux pour être vérifié(s)',
     'PHP files over {size} KB are not read: test these modules on a copy.' => 'Les fichiers PHP de plus de {size} Ko ne sont pas lus : testez ces modules sur une copie de la boutique.',
     '{count} module(s) with an unfinished update' => '{count} module(s) dont la mise à jour n\'est pas terminée',
-    'Their files are newer than the version installed in the shop. Click "Upgrade" in the module manager before updating PrestaShop. Format: installed version → version of the files.' => 'Leurs fichiers sont plus récents que la version installée dans la boutique. Cliquez sur « Mettre à jour » dans le gestionnaire de modules avant de mettre à jour PrestaShop. Format : version installée → version des fichiers.',
+    'Their files are newer than the version installed in the shop. Upgrade them in the module manager before updating PrestaShop. Format: installed version → version of the files.' => 'Leurs fichiers sont plus récents que la version installée dans la boutique. Mettez-les à jour dans le gestionnaire de modules avant de mettre à jour PrestaShop. Format : version installée → version des fichiers.',
     'Newer versions of your modules not checked' => 'Nouvelles versions de vos modules non vérifiées',
     'This diagnostic does not know whether newer versions exist. Look in the module manager, then on the website of each publisher.' => 'Ce diagnostic ne sait pas s\'il existe des versions plus récentes. Regardez dans le gestionnaire de modules, puis sur le site de chaque éditeur.',
     '{count} module(s) too large to be fully checked' => '{count} module(s) trop volumineux pour être entièrement vérifié(s)',

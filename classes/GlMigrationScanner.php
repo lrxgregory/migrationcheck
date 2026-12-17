@@ -528,7 +528,7 @@ class GlMigrationScanner
                 self::SEVERITY_WARNING,
                 'module',
                 $this->l('{count} module(s) with an unfinished update', array('{count}' => count($pendingUpgrades))),
-                $this->l('Their files are newer than the version installed in the shop. Click "Upgrade" in the module manager before updating PrestaShop. Format: installed version → version of the files.'),
+                $this->l('Their files are newer than the version installed in the shop. Upgrade them in the module manager before updating PrestaShop. Format: installed version → version of the files.'),
                 implode(', ', $pendingUpgrades)
             );
         }
@@ -801,10 +801,20 @@ class GlMigrationScanner
         if (empty($max[1])) {
             return; // max = _PS_VERSION_: declares itself compatible with everything
         }
-        $declaredMajor = $this->majorOf($max[1]);
-        if (version_compare($declaredMajor, $this->target, '<')) {
-            $this->add(self::SEVERITY_WARNING, 'module', $this->l('Module {module} declares support up to {version}', array('{module}' => $name, '{version}' => $max[1])), $this->l('Look for a version compatible with PrestaShop {target} before updating.', array('{target}' => $this->target)), 'modules/' . $name);
+        $targetVersion = $this->core($this->target)->version();
+        if (version_compare($targetVersion, $this->paddedMaxVersion($max[1]), '>')) {
+            $this->add(self::SEVERITY_WARNING, 'module', $this->l('Module {module} declares support up to {version}', array('{module}' => $name, '{version}' => $max[1])), $this->l('Look for a version compatible with PrestaShop {target} before updating.', array('{target}' => $targetVersion)), 'modules/' . $name);
         }
+    }
+
+    /**
+     * Same rule as the constructor of Module: "8.0" covers every 8.0.x, "8.0.0" stops before 8.0.1.
+     */
+    private function paddedMaxVersion($version)
+    {
+        $parts = explode('.', trim($version, '.'));
+
+        return implode('.', array_pad($parts, 4, '999'));
     }
 
     /**
@@ -963,16 +973,44 @@ class GlMigrationScanner
 
     private function checkTheme()
     {
-        $themeName = Context::getContext()->shop->theme_name;
-        if (in_array($themeName, array('classic', 'hummingbird'), true)) {
+        $themeNames = $this->activeThemeNames();
+        $defaultThemes = array_intersect($themeNames, array('classic', 'hummingbird'));
+        $customThemes = array_diff($themeNames, $defaultThemes);
+        if (!empty($defaultThemes)) {
+            $this->add(
+                self::SEVERITY_INFO,
+                'theme',
+                $this->l('Files of the default theme not checked: {theme}', array('{theme}' => implode(', ', $defaultThemes))),
+                $this->l('Only its name was read. Changes made by hand in its files are not detected, and an update can overwrite them: compare them with the original theme.')
+            );
+        }
+        if (empty($customThemes)) {
             return;
         }
         $this->add(
             self::SEVERITY_WARNING,
             'theme',
-            $this->l('Custom theme: {theme}', array('{theme}' => $themeName)),
+            $this->l('Custom theme: {theme}', array('{theme}' => implode(', ', $customThemes))),
             $this->l('Themes are not updated by the update assistant. Templates relying on removed Smarty variables or on the legacy category, brand and store controllers must be checked.')
         );
+    }
+
+    /**
+     * @return array themes of all the active shops, the current one if the database gives none
+     */
+    private function activeThemeNames()
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT DISTINCT theme_name FROM `' . _DB_PREFIX_ . 'shop` WHERE active = 1 AND deleted = 0 ORDER BY theme_name'
+        );
+        $names = array();
+        foreach ((array) $rows as $row) {
+            if (!empty($row['theme_name'])) {
+                $names[] = $row['theme_name'];
+            }
+        }
+
+        return empty($names) ? array(Context::getContext()->shop->theme_name) : $names;
     }
 
     /**

@@ -40,7 +40,7 @@ Tested in the back office on PrestaShop 1.7.6.9 (PHP 5.6), 1.7.8.11 (PHP 7.4) an
 
 ## Privacy
 
-- **Read-only:** no hook, no override, no table added. Only the structure of the database tables and the list of modules and hooks are read, never your customers, orders or products.
+- **Read-only:** no hook, no override, no table added. Only the structure of the database tables and the list of modules, hooks and shop themes are read, never your customers, orders or products.
 - **No connection to the outside:** the diagnostic downloads nothing and sends nothing. The official lists of core files are shipped with the module, and everything is compared on your server.
 - **Nothing is sent to the author.** The report ends with a link to book a call, which you are free to ignore.
 
@@ -52,7 +52,7 @@ This report helps you prepare a migration, it does not replace a test on a copy 
 - A compatible override can still behave differently, because the core code around it may have changed.
 - The code of modules published by PrestaShop is not checked.
 - Newer versions of your modules are not looked up: check them in the module manager and with each publisher.
-- Templates of custom themes are not analysed.
+- Templates of custom themes are not analysed, and changes made by hand in a default theme are not detected.
 - Files added to the core folders are not reported.
 - Core files and database are compared up to PrestaShop 9.2.1. For a version released later, the report says they were not checked: update the module.
 - About fifteen database tables are not covered (languages, shops, back office menu, attributes, stock movements…).
