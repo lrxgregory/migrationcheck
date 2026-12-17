@@ -102,6 +102,7 @@ return array(
     'Module {module} may use {count} removed API(s)' => 'Le module {module} utilise peut-être {count} API supprimée(s)',
     'Look for a newer version of the module first: it is often enough. Otherwise its code must be fixed.' => 'Cherchez d\'abord une version plus récente du module : cela suffit souvent. Sinon, il faut corriger son code.',
     'The module seems to use different code depending on the PrestaShop version: test it, and look for a newer version.' => 'Le module semble adapter son code à la version de PrestaShop : testez-le, et cherchez une version plus récente.',
+    'Called on a class that also uses traits: check that one of them provides this method.' => 'Appelée sur une classe qui utilise aussi des traits : vérifiez que l\'un d\'eux fournit cette méthode.',
     'Common method name: check that the object is the PrestaShop one.' => 'Nom de méthode courant : vérifiez que l\'objet est bien celui de PrestaShop.',
     '{count} module file(s) too large to be checked' => '{count} fichier(s) de module trop volumineux pour être vérifié(s)',
     'PHP files over {size} KB are not read: test these modules on a copy.' => 'Les fichiers PHP de plus de {size} Ko ne sont pas lus : testez ces modules sur une copie de la boutique.',

@@ -327,12 +327,15 @@ foreach ($samples as $sample) {
 $aliased = new GlMigrationSourceFile('<?php use Lab\Removed as Old; class Lab { function a() { if (version_compare(_PS_VERSION_, "8.0", "<")) { return new Old(); } } function b(Old $old) {} }');
 check('aliased class under a test, type elsewhere', $aliased->isGuarded('Lab\Removed', '8'));
 
-echo "Calls to self::, static:: and parent::\n";
+echo "Calls to self::, static::, parent:: and \$this->\n";
 $samples = array(
     array('Tools::encrypt(', 'class Tools extends ToolsCore { function a() { return self::encrypt(1); } }'),
     array('Tools::encrypt(', 'class Tools extends ToolsCore { function a() { return static::encrypt(1); } }'),
     array('Tools::encrypt(', 'class Tools extends ToolsCore { static function encrypt($a) { return parent::encrypt($a); } }'),
     array('Tools::encrypt(', 'namespace Lab; class Sub extends \Tools { function a() { return self::encrypt(1); } }'),
+    array('Tools::encrypt(', 'class Tools extends ToolsCore { function a() { return $this->encrypt(1); } }'),
+    array('', 'class Tools extends ToolsCore { function encrypt($a) { return $a; } function a() { return $this->encrypt(1); } }'),
+    array('', 'class Tools extends ToolsCore { function a() { return $this->cipher->encrypt(1); } }'),
     array('', 'class Tools extends ToolsCore { static function encrypt($a) { return $a; } function a() { return self::encrypt(1); } }'),
     array('', 'class Lab { function a() { return self::encrypt(1); } }'),
     array('', 'class First extends ToolsCore {} class Second extends LabParent { function a() { return self::encrypt(1); } }'),
@@ -347,6 +350,10 @@ foreach ($samples as $sample) {
 $code = 'class Tools extends ToolsCore { function a() { if (version_compare(_PS_VERSION_, "9.0", "<")) { return self::encrypt(1); } } }';
 $guarded = new GlMigrationSourceFile('<?php use Lab\SomethingLong; ' . $code);
 check('self:: under a version test', $guarded->isGuarded('Tools::encrypt(', '9.0'));
+
+$code = 'class Tools extends ToolsCore { function a() { if (version_compare(_PS_VERSION_, "9.0", "<")) { return $this->encrypt(1); } } }';
+$guarded = new GlMigrationSourceFile('<?php ' . $code);
+check('$this-> under a version test', $guarded->isGuarded('Tools::encrypt(', '9.0'));
 
 echo "List of removed APIs\n";
 $removedLists = array('8' => array('1.7', '8.0'), '9' => array('8', '9.0'));

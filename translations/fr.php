@@ -54,6 +54,7 @@ $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_9461c121b6ccb7d637802
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_ee95e1d9ce770302c6df9edcc0c34382'] = 'Encore appelé par les anciennes pages d\'administration de PrestaShop {target}, mais plus par la page produit.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_02c96100fe0c56db2bd2e5f89c9a3524'] = 'Cherchez d\'abord une version plus récente du module : cela suffit souvent. Sinon, il faut corriger son code.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_79d1e7a42fd90e1ffc7c2a2d43dcd256'] = 'Le module semble adapter son code à la version de PrestaShop : testez-le, et cherchez une version plus récente.';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_5a69e09a961d377a70c1f039b923133f'] = 'Appelée sur une classe qui utilise aussi des traits : vérifiez que l\'un d\'eux fournit cette méthode.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_d0386dab0f4b46d1cc6b7b3f48aef6e0'] = 'Nom de méthode courant : vérifiez que l\'objet est bien celui de PrestaShop.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_6be77490a84ce6acc7354df3b2bd2074'] = 'Le module {module} utilise {count} API supprimée(s)';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_f20f40c7005443061dd7c9f1468cfced'] = 'Le module {module} utilise peut-être {count} API supprimée(s)';

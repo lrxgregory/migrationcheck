@@ -622,6 +622,7 @@ class GlMigrationScanner
         $advices = array(
             'certain' => $this->l('Look for a newer version of the module first: it is often enough. Otherwise its code must be fixed.'),
             'guarded' => $this->l('The module seems to use different code depending on the PrestaShop version: test it, and look for a newer version.'),
+            'trait' => $this->l('Called on a class that also uses traits: check that one of them provides this method.'),
             'ambiguous' => $this->l('Common method name: check that the object is the PrestaShop one.'),
         );
         foreach ($symbols as $kind => $labels) {
@@ -995,7 +996,7 @@ class GlMigrationScanner
 
     /**
      * @return array symbol => array(version: that removed it, kind: certain, guarded by a version test,
-     *               or ambiguous name), for the symbols found in this file
+     *               ambiguous name, or maybe provided by a trait), for the symbols found in this file
      */
     private function removedSymbolsIn(GlMigrationSourceFile $source, $file)
     {
@@ -1008,8 +1009,19 @@ class GlMigrationScanner
                 $kind = 'ambiguous';
             } elseif ($isFileFor17 || $source->isGuarded($symbol, $version)) {
                 $kind = 'guarded';
+            } elseif ($source->mayComeFromTrait($symbol)) {
+                $kind = 'trait';
             }
             $found[$symbol] = array('version' => $version, 'kind' => $kind);
+        }
+
+        // "->addJquery(" and "FrontController::addJquery(" can be the same call: keep the precise one.
+        foreach ($found as $symbol => $usage) {
+            $symbolParts = explode('::', $symbol);
+            $objectSymbol = isset($symbolParts[1]) ? '->' . $symbolParts[1] : '';
+            if (isset($found[$objectSymbol]) && ($usage['kind'] === 'certain' || $found[$objectSymbol]['kind'] !== 'certain')) {
+                unset($found[$objectSymbol]);
+            }
         }
 
         return $found;

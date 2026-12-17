@@ -1,9 +1,9 @@
 <?php
 /**
- * Core classes and static methods that disappear between the version of the shop and the target,
+ * Core classes and methods that disappear between the version of the shop and the target,
  * found by comparing the data/core-*.php files.
  *
- * Methods called on an object are not covered: the class of the object is unknown. They are listed
+ * Methods called on an object other than $this are not covered: its class is unknown. They are listed
  * by hand in GlMigrationKnowledgeBase::removedSymbols(), like the constants.
  */
 if (!defined('_PS_VERSION_')) {

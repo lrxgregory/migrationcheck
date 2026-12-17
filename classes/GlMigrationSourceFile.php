@@ -30,6 +30,10 @@ class GlMigrationSourceFile
     // Lowercase symbol => symbol as written, see requiredApis().
     private $requiredApis = array();
 
+    // Lowercase set of the methods called with $this->, self:: or static::, as "parent::method(".
+    private $inheritedApis = array();
+    private $usesTraits = false;
+
     // Member name ("method", "$property" or "CONSTANT") => module named in the comment PrestaShop
     // writes above it, null if none.
     private $members = array();
@@ -65,7 +69,8 @@ class GlMigrationSourceFile
     }
 
     /**
-     * Classes and static methods this code cannot run without. An import, a parameter type, instanceof
+     * Classes and methods this code cannot run without: static ones, and those inherited from the
+     * parent class, called with $this->. An import, a parameter type, instanceof
      * or Name::class break nothing when the class is missing. Parent classes: see declarations().
      *
      * @return array lowercase symbol => symbol, "Class::method(" or a full class name
@@ -73,6 +78,16 @@ class GlMigrationSourceFile
     public function requiredApis()
     {
         return $this->requiredApis;
+    }
+
+    /**
+     * The class calls its own method, and a trait may provide it as well as the parent class.
+     *
+     * @param string $symbol see requiredApis()
+     */
+    public function mayComeFromTrait($symbol)
+    {
+        return $this->usesTraits && isset($this->inheritedApis[strtolower($symbol)]);
     }
 
     /**
@@ -120,7 +135,7 @@ class GlMigrationSourceFile
             $pattern = '/(\$this\s*)?->\s*' . preg_quote($method, '/') . '\s*\(/i';
         } elseif ($isStaticCall) {
             list($class, $method) = explode('::', $name);
-            $pattern = '/(?<![\w\\\\$])(' . self::NAME . ')\s*::\s*' . preg_quote($method, '/') . '\s*\(/i';
+            $pattern = '/(?:(?<![\w\\\\$])(' . self::NAME . ')\s*::|\$this\s*->)\s*' . preg_quote($method, '/') . '\s*\(/i';
         } else {
             $segments = explode('\\', $name);
             $names = array(preg_quote(end($segments), '/'));
@@ -140,8 +155,9 @@ class GlMigrationSourceFile
         $positions = array();
         foreach ($matches as $match) {
             $isOwnMethod = $isMethod && isset($match[1]) && $match[1][0] !== '' && isset($this->methods[$method]);
+            $writtenName = isset($match[1]) ? $match[1][0] : 'self'; // $this->method()
             $isOtherClass = $isStaticCall
-                && strtolower($this->calledClass($match[1][0], $method, $headers, $match[0][1])) !== $class;
+                && strtolower($this->calledClass($writtenName, $method, $headers, $match[0][1])) !== $class;
             if (!$isOwnMethod && !$isOtherClass) {
                 $positions[] = $match[0][1];
             }
@@ -267,7 +283,7 @@ class GlMigrationSourceFile
     }
 
     /**
-     * Class whose static method is called. parent:: is the parent class, and so are self:: and static::
+     * Class whose method is called. parent:: is the parent class, and so are self:: and static::
      * when this file does not declare the method: it is inherited.
      *
      * @param string $name     class as written before "::"
@@ -508,9 +524,21 @@ class GlMigrationSourceFile
                 }
             }
             if ($match[3][0] === '(') {
-                $this->addRequiredApi($className . '::' . $member . '(');
-                $this->staticCalls[$class . '::' . strtolower($member)] = true;
+                $this->addMethodCall($className, $member, $writtenName);
             }
+        }
+
+        // $this->method() is inherited like self::method().
+        preg_match_all('/\$this\s*->\s*(\w+)\s*\(/', $this->code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        foreach ($matches as $match) {
+            $className = $this->calledClass('self', $match[1][0], $headers, $match[0][1]);
+            if ($className !== '') {
+                $this->addMethodCall($className, $match[1][0], 'self');
+            }
+        }
+        if (!empty($headers)) {
+            $classBodies = substr($this->code, $headers[0][0][1]);
+            $this->usesTraits = preg_match('/\buse\s+[^;(){}]+[;{]/', $classBodies) === 1;
         }
 
         preg_match_all('/(\$this\s*)?->\s*(\w+)\s*\(/', $this->code, $matches, PREG_SET_ORDER);
@@ -520,6 +548,20 @@ class GlMigrationSourceFile
             if (!$isOwnMethod) {
                 $this->methodCalls[$method] = true;
             }
+        }
+    }
+
+    /**
+     * @param string $className   see calledClass()
+     * @param string $writtenName class as written before "::"
+     */
+    private function addMethodCall($className, $method, $writtenName)
+    {
+        $symbol = $className . '::' . $method . '(';
+        $this->addRequiredApi($symbol);
+        $this->staticCalls[strtolower($className . '::' . $method)] = true;
+        if ($this->isRelativeClass($writtenName) && strtolower($writtenName) !== 'parent') {
+            $this->inheritedApis[strtolower($symbol)] = true;
         }
     }
 

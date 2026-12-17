@@ -79,6 +79,14 @@ class Labremoved extends Module {
 put('modules/labharmless/labharmless.php', 'class Labharmless extends Module {
     function a(AdminReferrersController $x) { return $x instanceof Windows || AdminReferrersController::class; }
     function b() { return Product::getProductName(1) . ImageType::labUnknown(); } }');
+// Methods inherited from a core controller.
+put('modules/labajax/labajax.php', 'class Labajax extends Module {}');
+put('modules/labajax/controllers/front/ajax.php', 'class LabajaxAjaxModuleFrontController extends ModuleFrontController {
+    function initContent() { $this->addJquery(); $this->ajaxDie("{}"); } }');
+put('modules/labtrait/labtrait.php', 'class Labtrait extends Module {}');
+put('modules/labtrait/controllers/front/ajax.php', 'class LabtraitAjaxModuleFrontController extends ModuleFrontController {
+    use LabAjaxTrait;
+    function initContent() { $this->ajaxDie("{}"); } }');
 put('modules/labown/labown.php', 'class Labown extends Module { function a() { return new FileUploader(); } }');
 put('modules/labown/classes/FileUploader.php', 'class FileUploader {}');
 
@@ -103,6 +111,8 @@ class Module
             array('name' => 'labremoved', 'version' => '1.0.0'),
             array('name' => 'labharmless', 'version' => '1.0.0'),
             array('name' => 'labown', 'version' => '1.0.0'),
+            array('name' => 'labajax', 'version' => '1.0.0'),
+            array('name' => 'labtrait', 'version' => '1.0.0'),
         );
     }
 }
@@ -220,6 +230,8 @@ $harmlessTitles = preg_grep('/lab(harmless|own) (may use|uses)/', array_merge(ar
 check('no finding for a type, instanceof, ::class, or a class of the module', empty($harmlessTitles));
 
 $expected9 = array(
+    'Module labajax uses 2 removed API(s)' => 'blocking', // addJquery() is counted once
+    'Module labtrait may use 1 removed API(s)' => 'warning', // the trait may provide it
     'Removed API used: Tools::displayPrice()' => 'blocking', // called with self:: in an override
     'Module labversion uses 1 removed API(s)' => 'blocking', // its test keeps 9, which removed the API
     'Module labcipher may use 1 removed API(s)' => 'warning', // the call without a test is not the one of Tools
