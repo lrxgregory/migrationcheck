@@ -41,6 +41,7 @@ put('classes/Tag.php', 'class TagCore extends ObjectModel { public static functi
 put('override/classes/Tag.php', 'class Tag extends TagCore { public function lab() {} } class TagHelper { public function help() {} }');
 put('override/classes/Meta.php', 'class Meta extends MetaCore { const LAB = 1; public $lab_field; public static $definition = array(); }');
 put('override/classes/Contact.php', "class Contact extends ContactCore {\n/*\n* module: labguard\n* date: 2026-01-01\n* version: 1.0.0\n*/\npublic \$lab_field; }");
+put('override/classes/Tools.php', 'class Tools extends ToolsCore { public static function lab() { return self::displayPrice(1); } }');
 put('override/classes/Alias.php', 'class Alias extends AliasCore { }');
 
 put('modules/labguard/labguard.php', 'class Labguard extends Module { public function __construct() {
@@ -219,6 +220,7 @@ $harmlessTitles = preg_grep('/lab(harmless|own) (may use|uses)/', array_merge(ar
 check('no finding for a type, instanceof, ::class, or a class of the module', empty($harmlessTitles));
 
 $expected9 = array(
+    'Removed API used: Tools::displayPrice()' => 'blocking', // called with self:: in an override
     'Module labversion uses 1 removed API(s)' => 'blocking', // its test keeps 9, which removed the API
     'Module labcipher may use 1 removed API(s)' => 'warning', // the call without a test is not the one of Tools
 );

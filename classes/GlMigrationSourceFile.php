@@ -136,10 +136,12 @@ class GlMigrationSourceFile
         }
         preg_match_all($pattern, $code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
 
+        $headers = $isStaticCall ? $this->classHeaders($code) : array();
         $positions = array();
         foreach ($matches as $match) {
             $isOwnMethod = $isMethod && isset($match[1]) && $match[1][0] !== '' && isset($this->methods[$method]);
-            $isOtherClass = $isStaticCall && $this->resolve($match[1][0]) !== $class;
+            $isOtherClass = $isStaticCall
+                && strtolower($this->calledClass($match[1][0], $method, $headers, $match[0][1])) !== $class;
             if (!$isOwnMethod && !$isOtherClass) {
                 $positions[] = $match[0][1];
             }
@@ -224,9 +226,8 @@ class GlMigrationSourceFile
      */
     public function declarations()
     {
-        $classPattern = '/(?<![:\w$])(?:class|trait|interface)\s+(?!extends\b|implements\b)(\w+)(?:\s+extends\s+(' . self::NAME . '))?/i';
         $methodPattern = '/((?:\b(?:abstract|final|public|protected|private|static)\s+)*)function\s+&?\s*(\w+)\s*\(/i';
-        preg_match_all($classPattern, $this->code, $classes, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        $classes = $this->classHeaders($this->code);
         preg_match_all($methodPattern, $this->code, $methods, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
 
         $declarations = array();
@@ -252,6 +253,51 @@ class GlMigrationSourceFile
         }
 
         return $declarations;
+    }
+
+    /**
+     * @return array matches with their offset in $code: 1 = class name, 2 = parent as written, if any
+     */
+    private function classHeaders($code)
+    {
+        $pattern = '/(?<![:\w$])(?:class|trait|interface)\s+(?!extends\b|implements\b)(\w+)(?:\s+extends\s+(' . self::NAME . '))?/i';
+        preg_match_all($pattern, $code, $headers, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
+        return $headers;
+    }
+
+    /**
+     * Class whose static method is called. parent:: is the parent class, and so are self:: and static::
+     * when this file does not declare the method: it is inherited.
+     *
+     * @param string $name     class as written before "::"
+     * @param array  $headers  see classHeaders()
+     * @param int    $position offset of the call, in the same code as $headers
+     *
+     * @return string full name without "Core", empty for a method of this file or a class without parent
+     */
+    private function calledClass($name, $method, array $headers, $position)
+    {
+        if (!$this->isRelativeClass($name)) {
+            return $this->withoutCore($this->fullName($name));
+        }
+        if (strtolower($name) !== 'parent' && isset($this->methods[strtolower($method)])) {
+            return '';
+        }
+        $parent = '';
+        foreach ($headers as $header) {
+            if ($header[0][1] > $position) {
+                break;
+            }
+            $parent = isset($header[2]) ? $header[2][0] : '';
+        }
+
+        return $parent === '' ? '' : $this->withoutCore($this->fullName($parent));
+    }
+
+    private function isRelativeClass($name)
+    {
+        return in_array(strtolower($name), array('self', 'static', 'parent'), true);
     }
 
     /**
@@ -443,20 +489,27 @@ class GlMigrationSourceFile
     private function readCalls()
     {
         $staticPattern = '/(?<![\w\\\\$])(' . self::NAME . ')\s*::\s*(\$?\w+)\s*(\(?)/';
-        preg_match_all($staticPattern, $this->code, $matches, PREG_SET_ORDER);
+        preg_match_all($staticPattern, $this->code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        $headers = $this->classHeaders($this->code);
         foreach ($matches as $match) {
-            $class = $this->resolve($match[1]);
-            $isNativeAttribute = $class === 'attribute' && preg_match('/^(TARGET_\w+|IS_REPEATABLE)$/', $match[2]);
-            if (!$isNativeAttribute) {
+            $writtenName = $match[1][0];
+            $member = $match[2][0];
+            $className = $this->calledClass($writtenName, $member, $headers, $match[0][1]);
+            if ($className === '') {
+                continue;
+            }
+            $class = strtolower($className);
+            $isNativeAttribute = $class === 'attribute' && preg_match('/^(TARGET_\w+|IS_REPEATABLE)$/', $member);
+            // A parent class is already known from "extends".
+            if (!$isNativeAttribute && !$this->isRelativeClass($writtenName)) {
                 $this->classes[$class] = true;
+                if (strtolower($member) !== 'class') {
+                    $this->addRequiredApi($className);
+                }
             }
-            $className = $this->withoutCore($this->fullName($match[1]));
-            if (!$isNativeAttribute && strtolower($match[2]) !== 'class') {
-                $this->addRequiredApi($className);
-            }
-            if ($match[3] === '(') {
-                $this->addRequiredApi($className . '::' . $match[2] . '(');
-                $this->staticCalls[$class . '::' . strtolower($match[2])] = true;
+            if ($match[3][0] === '(') {
+                $this->addRequiredApi($className . '::' . $member . '(');
+                $this->staticCalls[$class . '::' . strtolower($member)] = true;
             }
         }
 
