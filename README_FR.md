@@ -8,7 +8,7 @@ Il se lance depuis l'administration, au clic, et **ne modifie rien sur votre bou
 
 ## Ce que vous obtenez
 
-Le module affiche les niveaux restants pour votre boutique : dernière 1.7 (1.7.8.11), dernière 8 (8.2.9), dernière 9 (9.2.1). Choisissez-en un, et le rapport classe ce qu'il trouve :
+Le module affiche les niveaux restants pour votre boutique : dernière 1.7 (1.7.8.11), dernière 8 (8.2.9), dernière 9 (9.2.2). Choisissez-en un, et le rapport classe ce qu'il trouve :
 
 | Groupe | Signification |
 | --- | --- |
@@ -54,7 +54,7 @@ Ce rapport aide à préparer une migration, il ne remplace pas un test sur une c
 - Les nouvelles versions de vos modules ne sont pas recherchées : regardez dans le gestionnaire de modules et chez chaque éditeur.
 - Les templates des thèmes personnalisés ne sont pas analysés, et les modifications faites à la main dans un thème par défaut ne sont pas détectées.
 - Les fichiers ajoutés dans les dossiers du cœur ne sont pas signalés.
-- Les fichiers du cœur et la base sont comparés jusqu'à PrestaShop 9.2.1. Pour une version sortie après, le rapport indique qu'ils n'ont pas été vérifiés : mettez le module à jour.
+- Les fichiers du cœur et la base sont comparés jusqu'à PrestaShop 9.2.2. Pour une version sortie après, le rapport indique qu'ils n'ont pas été vérifiés : mettez le module à jour.
 - Une quinzaine de tables ne sont pas couvertes (langues, boutiques, menu de l'administration, attributs, mouvements de stock…).
 - 400 fichiers PHP au maximum sont lus par module, jusqu'à 500 Ko chacun. Le rapport indique ce qui a été laissé de côté.
 

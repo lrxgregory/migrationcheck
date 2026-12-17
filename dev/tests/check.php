@@ -390,7 +390,8 @@ $routes = array(
     '1.7.8.11' => array('8', '9'),
     '8.1.0' => array('8', '9'),
     '8.2.9' => array('9'),
-    '9.2.1' => array(),
+    '9.2.1' => array('9'),
+    '9.2.2' => array(),
 );
 foreach ($routes as $version => $expectedRoute) {
     $route = GlMigrationKnowledgeBase::route($version);

@@ -31,7 +31,7 @@ class GlMigrationKnowledgeBase
         $steps = array(
             self::TARGET_17 => '1.7.8.11',
             self::TARGET_8 => '8.2.9',
-            self::TARGET_9 => '9.2.1',
+            self::TARGET_9 => '9.2.2',
         );
         if (version_compare($currentVersion, '1.7.0.0', '<')) {
             unset($steps[self::TARGET_17]);

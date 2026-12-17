@@ -8,7 +8,7 @@ It runs from the back office, on click, and **changes nothing on your shop**.
 
 ## What you get
 
-The module shows the levels left for your shop: last 1.7 (1.7.8.11), last 8 (8.2.9), last 9 (9.2.1). Choose one, and the report sorts what it finds:
+The module shows the levels left for your shop: last 1.7 (1.7.8.11), last 8 (8.2.9), last 9 (9.2.2). Choose one, and the report sorts what it finds:
 
 | Group                              | Meaning                                     |
 | ---------------------------------- | ------------------------------------------- |
@@ -54,7 +54,7 @@ This report helps you prepare a migration, it does not replace a test on a copy 
 - Newer versions of your modules are not looked up: check them in the module manager and with each publisher.
 - Templates of custom themes are not analysed, and changes made by hand in a default theme are not detected.
 - Files added to the core folders are not reported.
-- Core files and database are compared up to PrestaShop 9.2.1. For a version released later, the report says they were not checked: update the module.
+- Core files and database are compared up to PrestaShop 9.2.2. For a version released later, the report says they were not checked: update the module.
 - About fifteen database tables are not covered (languages, shops, back office menu, attributes, stock movements…).
 - At most 400 PHP files are read per module, up to 500 KB each. The report tells you what was left out.
 
