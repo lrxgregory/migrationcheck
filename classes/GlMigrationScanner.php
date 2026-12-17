@@ -12,6 +12,7 @@ if (!defined('_PS_VERSION_')) {
 require_once dirname(__FILE__) . '/GlMigrationKnowledgeBase.php';
 require_once dirname(__FILE__) . '/GlMigrationSourceFile.php';
 require_once dirname(__FILE__) . '/GlMigrationCoreClasses.php';
+require_once dirname(__FILE__) . '/GlMigrationRemovedApis.php';
 require_once dirname(__FILE__) . '/GlMigrationSchema.php';
 require_once dirname(__FILE__) . '/GlMigrationCoreFiles.php';
 
@@ -34,6 +35,8 @@ class GlMigrationScanner
     private static $areas = array('environment', 'override', 'module', 'database', 'files', 'theme');
 
     private $target;
+    private $cores = array(); // major version => GlMigrationCoreClasses, see core()
+    private $removedApis;
     private $uncheckedAreas = array();
     private $translator;
     private $findings = array();
@@ -51,6 +54,7 @@ class GlMigrationScanner
     {
         $this->target = $target;
         $this->translator = $translator;
+        $this->removedApis = new GlMigrationRemovedApis($this->coresToTarget());
     }
 
     /**
@@ -175,8 +179,7 @@ class GlMigrationScanner
 
         $installed = $this->installedModuleNames();
         $shippedMembers = $this->shippedOverrideMembers($installed);
-        $targetCore = new GlMigrationCoreClasses($this->target);
-        $removed = GlMigrationKnowledgeBase::removedSymbols($this->target);
+        $targetCore = $this->core($this->target);
         $count = 0;
 
         foreach ($this->phpFiles($overrideDir, 0) as $file) {
@@ -196,7 +199,7 @@ class GlMigrationScanner
                 : array('blocking' => false, 'details' => array());
             $this->addOverrideFinding($relative, array_keys($members), $origins, $coreProblems);
 
-            foreach ($this->removedSymbolsIn($source, $file, $removed) as $symbol => $usage) {
+            foreach ($this->removedSymbolsIn($source, $file) as $symbol => $usage) {
                 $version = $usage['version'];
                 $severity = $usage['kind'] === 'certain' ? self::SEVERITY_BLOCKING : self::SEVERITY_WARNING;
                 $this->add($severity, 'override', $this->l('Removed API used: {api}', array('{api}' => $this->symbolLabel($symbol))), $this->l('Removed in PrestaShop {version}.', array('{version}' => $version)), 'override/' . $relative);
@@ -463,9 +466,8 @@ class GlMigrationScanner
      */
     private function checkModules()
     {
-        $targetCore = new GlMigrationCoreClasses($this->target);
-        $currentCore = new GlMigrationCoreClasses($this->currentMajor());
-        $removedSymbols = GlMigrationKnowledgeBase::removedSymbols($this->target);
+        $targetCore = $this->core($this->target);
+        $currentCore = $this->core($this->currentMajor());
         $hooksByModule = $this->registeredHooks();
         $count = 0;
 
@@ -491,7 +493,7 @@ class GlMigrationScanner
                 $this->checkHook($name, $hook, $targetCore);
             }
 
-            $this->checkModuleCode($name, $moduleDir, $removedSymbols, $currentCore, $targetCore);
+            $this->checkModuleCode($name, $moduleDir, $currentCore, $targetCore);
         }
         $this->addCompliancySummary();
         $this->addUpgradeFindings($pendingUpgrades, $count);
@@ -574,10 +576,9 @@ class GlMigrationScanner
     /**
      * One finding per kind of usage, see removedSymbolsIn(): only the certain ones are blocking.
      */
-    private function checkModuleCode($name, $moduleDir, array $removedSymbols, GlMigrationCoreClasses $currentCore, GlMigrationCoreClasses $targetCore)
+    private function checkModuleCode($name, $moduleDir, GlMigrationCoreClasses $currentCore, GlMigrationCoreClasses $targetCore)
     {
-        $symbols = array();
-        $files = array();
+        $usagesByFile = array();
         $classProblems = array();
         $moduleFiles = $this->phpFiles($moduleDir, self::MAX_FILES_PER_MODULE + 1);
         if (count($moduleFiles) > self::MAX_FILES_PER_MODULE) {
@@ -591,11 +592,7 @@ class GlMigrationScanner
                 continue;
             }
             $source = new GlMigrationSourceFile(Tools::file_get_contents($file));
-            foreach ($this->removedSymbolsIn($source, $file, $removedSymbols) as $symbol => $usage) {
-                $kind = $usage['kind'];
-                $symbols[$kind][$symbol] = $this->symbolLabel($symbol) . ' (' . $usage['version'] . ')';
-                $files[$kind][$relative] = $relative;
-            }
+            $usagesByFile[$relative] = $this->removedSymbolsIn($source, $file);
             // The overrides shipped by the module are compared once installed, in /override.
             if (strpos($relative, $name . '/override/') !== 0) {
                 $problems = $this->moduleClassProblems($source, $relative, $currentCore, $targetCore);
@@ -603,6 +600,24 @@ class GlMigrationScanner
             }
         }
         $this->addModuleClassFindings($name, $classProblems, $targetCore);
+
+        $ownClasses = array();
+        foreach ($classProblems as $classProblem) {
+            $ownClasses[strtolower($classProblem['name'])] = true;
+        }
+        $symbols = array();
+        $files = array();
+        foreach ($usagesByFile as $relative => $usages) {
+            foreach ($usages as $symbol => $usage) {
+                $symbolParts = explode('::', strtolower($symbol));
+                if (isset($ownClasses[$symbolParts[0]])) {
+                    continue; // the module ships its own class of this name, e.g. FileUploader
+                }
+                $kind = $usage['kind'];
+                $symbols[$kind][$symbol] = $this->symbolLabel($symbol) . ' (' . $usage['version'] . ')';
+                $files[$kind][$relative] = $relative;
+            }
+        }
 
         $advices = array(
             'certain' => $this->l('Look for a newer version of the module first: it is often enough. Otherwise its code must be fixed.'),
@@ -982,15 +997,12 @@ class GlMigrationScanner
      * @return array symbol => array(version: that removed it, kind: certain, guarded by a version test,
      *               or ambiguous name), for the symbols found in this file
      */
-    private function removedSymbolsIn(GlMigrationSourceFile $source, $file, array $symbols)
+    private function removedSymbolsIn(GlMigrationSourceFile $source, $file)
     {
         $ambiguousSymbols = GlMigrationKnowledgeBase::ambiguousSymbols();
         $isFileFor17 = $this->isFileFor17($file);
         $found = array();
-        foreach ($symbols as $symbol => $version) {
-            if (!$source->uses($symbol)) {
-                continue;
-            }
+        foreach ($this->removedSymbolsUsed($source) as $symbol => $version) {
             $kind = 'certain';
             if (in_array($symbol, $ambiguousSymbols, true)) {
                 $kind = 'ambiguous';
@@ -1001,6 +1013,31 @@ class GlMigrationScanner
         }
 
         return $found;
+    }
+
+    /**
+     * The list written by hand first, it gives the exact version. Then the comparison of the core classes.
+     *
+     * @return array symbol => version that removed it
+     */
+    private function removedSymbolsUsed(GlMigrationSourceFile $source)
+    {
+        $used = array();
+        $listed = array();
+        foreach (GlMigrationKnowledgeBase::removedSymbols($this->target) as $symbol => $version) {
+            $listed[strtolower($symbol)] = true;
+            if ($source->uses($symbol)) {
+                $used[$symbol] = $version;
+            }
+        }
+        foreach ($source->requiredApis() as $key => $symbol) {
+            $version = isset($listed[$key]) ? null : $this->removedApis->removedIn($symbol);
+            if ($version !== null) {
+                $used[$symbol] = $version;
+            }
+        }
+
+        return $used;
     }
 
     /**
@@ -1061,6 +1098,36 @@ class GlMigrationScanner
     {
         $relative = ltrim(str_replace(_PS_ROOT_DIR_, '', $path), '/');
         $this->unreadablePaths[$relative] = $relative; // a folder can be read by several checks
+    }
+
+    /**
+     * @param string $major one of the GlMigrationKnowledgeBase::TARGET_* constants
+     */
+    private function core($major)
+    {
+        if (!isset($this->cores[$major])) {
+            $this->cores[$major] = new GlMigrationCoreClasses($major);
+        }
+
+        return $this->cores[$major];
+    }
+
+    /**
+     * @return array major version => GlMigrationCoreClasses, from the one of this shop to the target
+     */
+    private function coresToTarget()
+    {
+        $majors = array(GlMigrationKnowledgeBase::TARGET_17, GlMigrationKnowledgeBase::TARGET_8, GlMigrationKnowledgeBase::TARGET_9);
+        $cores = array();
+        foreach ($majors as $major) {
+            $isBeforeShop = version_compare($major, $this->currentMajor(), '<');
+            $isAfterTarget = version_compare($major, $this->target, '>');
+            if (!$isBeforeShop && !$isAfterTarget) {
+                $cores[$major] = $this->core($major);
+            }
+        }
+
+        return $cores;
     }
 
     /**

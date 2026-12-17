@@ -44,7 +44,8 @@ report.tpl             displays the findings
 | Class | Role |
 |---|---|
 | `GlMigrationScanner` | Runs the checks, decides how serious each problem is, writes the findings |
-| `GlMigrationKnowledgeBase` | Target versions, PHP ranges, removed hooks and APIs |
+| `GlMigrationKnowledgeBase` | Target versions, PHP ranges, removed hooks, removed APIs listed by hand |
+| `GlMigrationRemovedApis` | Finds the removed classes and static methods by comparing the `data/core-*.php` files |
 | `GlMigrationSchema` | Compares the structure of the database |
 | `GlMigrationCoreFiles` | Compares the core files with `data/core-files.txt`, made from the MD5 lists published by PrestaShop |
 | `GlMigrationSourceFile` | Reads a PHP file from its tokens, without running it |
@@ -85,13 +86,14 @@ To discover the code, start with `GlMigrationScanner::run()`, then `checkCoreFil
 
 ### Add a removed API
 
-Add a line to `GlMigrationKnowledgeBase::removedSymbols()`, with the version that removed it:
+Removed classes and static methods are found automatically, by comparing `data/core-*.php`. The rest must be listed by hand in `GlMigrationKnowledgeBase::removedSymbols()`, with the version that removed it:
 
 ```php
-'Tools::myFunction(' => '9.0', // static call
-'->myMethod(' => '9.0',        // call on an object
-'MyClass' => '9.0',            // class
+'->myMethod(' => '9.0', // call on an object: its class is unknown
+'_MY_CONSTANT_' => '9.0',
 ```
+
+If other classes have a method of this name, add it to `ambiguousSymbols()` too.
 
 Check the removal in the PrestaShop source code, not only in the documentation, and give the link in your pull request.
 
@@ -142,6 +144,7 @@ Help is welcome on the "To do" lines.
 | A module class whose core parent disappeared before 1.7.8.11 can be missed on older 1.7 shops | To do |
 | Files added to the core folders are not reported | To do |
 | Report export (PDF or HTML) | To do |
+| Removed methods called on an object are only found when listed by hand | Open to discussion |
 | Only the direct children of a core class are compared | Open to discussion |
 | Templates of custom themes are not analysed | Open to discussion |
 | Tables created by Doctrine, indexes and default values are not compared | Open to discussion |

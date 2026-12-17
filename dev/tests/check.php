@@ -324,6 +324,26 @@ foreach ($samples as $sample) {
     check($code, $source->isGuarded('Tools::encrypt(', '9.0') === $expectedGuard);
 }
 
+$aliased = new GlMigrationSourceFile('<?php use Lab\Removed as Old; class Lab { function a() { if (version_compare(_PS_VERSION_, "8.0", "<")) { return new Old(); } } function b(Old $old) {} }');
+check('aliased class under a test, type elsewhere', $aliased->isGuarded('Lab\Removed', '8'));
+
+echo "List of removed APIs\n";
+$removedLists = array('8' => array('1.7', '8.0'), '9' => array('8', '9.0'));
+foreach ($removedLists as $target => $definition) {
+    list($previousMajor, $version) = $definition;
+    $previousCore = new GlMigrationCoreClasses($previousMajor);
+    $nextCore = new GlMigrationCoreClasses((string) $target);
+    $removedApis = new GlMigrationRemovedApis(array($previousMajor => $previousCore, $target => $nextCore));
+    $wrong = array();
+    foreach (GlMigrationKnowledgeBase::removedSymbols((string) $target) as $symbol => $removedIn) {
+        $isComparable = $removedIn === $version && strpos($symbol, '->') !== 0 && strpos($symbol, '_') !== 0;
+        if ($isComparable && $removedApis->removedIn($symbol) !== (string) $target) {
+            $wrong[] = $symbol;
+        }
+    }
+    check("removed in $target, as in the core classes " . implode(', ', $wrong), empty($wrong));
+}
+
 echo "Route\n";
 $routes = array(
     '1.6.1.24' => array('8', '9'),

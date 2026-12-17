@@ -69,6 +69,18 @@ put('modules/labcipher/labcipher.php', 'class Labcipher extends Module {
     function hash() { if (version_compare(_PS_VERSION_, "9.0", "<")) { return Tools::encrypt(1); } }
     function other($cipher) { return $cipher->encrypt(1); } }');
 
+// Removed APIs that are not in the list written by hand.
+put('modules/labremoved/labremoved.php', 'use PrestaShop\PrestaShop\Adapter\Addons\AddonsDataProvider;
+class Labremoved extends Module {
+    function a() { ImageType::getFormatedName("home"); ProductCore::updateQuantity(1); }
+    function b() { return StockAvailable::dependsOnStock(1); }
+    function c() { return new AdminReferrersController(); } }');
+put('modules/labharmless/labharmless.php', 'class Labharmless extends Module {
+    function a(AdminReferrersController $x) { return $x instanceof Windows || AdminReferrersController::class; }
+    function b() { return Product::getProductName(1) . ImageType::labUnknown(); } }');
+put('modules/labown/labown.php', 'class Labown extends Module { function a() { return new FileUploader(); } }');
+put('modules/labown/classes/FileUploader.php', 'class FileUploader {}');
+
 put('modules/labbig/labbig.php', 'class Labbig extends Module {}');
 for ($index = 0; $index < 400; ++$index) {
     put('modules/labbig/src/File' . $index . '.php', 'class File' . $index . ' {}');
@@ -87,6 +99,9 @@ class Module
             array('name' => 'labnative', 'version' => '2.0.0'),
             array('name' => 'labversion', 'version' => '1.0.0'),
             array('name' => 'labcipher', 'version' => '1.0.0'),
+            array('name' => 'labremoved', 'version' => '1.0.0'),
+            array('name' => 'labharmless', 'version' => '1.0.0'),
+            array('name' => 'labown', 'version' => '1.0.0'),
         );
     }
 }
@@ -191,6 +206,18 @@ foreach ($expected as $title => $severity) {
     $actual = severityOf($findings, $title);
     check("$severity: $title" . ($actual === $severity ? '' : " (got: $actual)"), $actual === $severity);
 }
+$removedTitles = array(
+    '8' => array($findings, 'Module labremoved uses 4 removed API(s)', 'ImageType::getFormatedName() (8), Product::updateQuantity() (8)'),
+    '9' => array($findings9, 'Module labremoved uses 5 removed API(s)', 'StockAvailable::dependsOnStock() (9)'),
+);
+foreach ($removedTitles as $target => $definition) {
+    list($targetFindings, $title, $expectedText) = $definition;
+    $detail = isset($targetFindings[$title]) ? $targetFindings[$title]['detail'] : 'absent';
+    check("to $target: $expectedText", strpos($detail, $expectedText) !== false);
+}
+$harmlessTitles = preg_grep('/lab(harmless|own) (may use|uses)/', array_merge(array_keys($findings), array_keys($findings9)));
+check('no finding for a type, instanceof, ::class, or a class of the module', empty($harmlessTitles));
+
 $expected9 = array(
     'Module labversion uses 1 removed API(s)' => 'blocking', // its test keeps 9, which removed the API
     'Module labcipher may use 1 removed API(s)' => 'warning', // the call without a test is not the one of Tools

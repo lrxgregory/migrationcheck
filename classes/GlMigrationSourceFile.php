@@ -27,6 +27,9 @@ class GlMigrationSourceFile
     private $staticCalls = array();
     private $methodCalls = array();
 
+    // Lowercase symbol => symbol as written, see requiredApis().
+    private $requiredApis = array();
+
     // Member name ("method", "$property" or "CONSTANT") => module named in the comment PrestaShop
     // writes above it, null if none.
     private $members = array();
@@ -59,6 +62,17 @@ class GlMigrationSourceFile
         }
 
         return isset($this->classes[$name]);
+    }
+
+    /**
+     * Classes and static methods this code cannot run without. An import, a parameter type, instanceof
+     * or Name::class break nothing when the class is missing. Parent classes: see declarations().
+     *
+     * @return array lowercase symbol => symbol, "Class::method(" or a full class name
+     */
+    public function requiredApis()
+    {
+        return $this->requiredApis;
     }
 
     /**
@@ -109,9 +123,16 @@ class GlMigrationSourceFile
             $pattern = '/(?<![\w\\\\$])(' . self::NAME . ')\s*::\s*' . preg_quote($method, '/') . '\s*\(/i';
         } else {
             $segments = explode('\\', $name);
+            $names = array(preg_quote(end($segments), '/'));
+            foreach ($this->imports as $alias => $fullName) {
+                if (strtolower($fullName) === $name) {
+                    $names[] = preg_quote($alias, '/'); // use Name as Alias;
+                }
+            }
             // Neither a method of that name, nor a class of the same name in another namespace.
             $otherNamespace = count($segments) === 1 ? '(?<!\w\\\\)' : '';
-            $pattern = '/(?<![\w$>:])(?<!function )' . $otherNamespace . preg_quote(end($segments), '/') . '(?:Core)?\b/i';
+            $pattern = '/(?<![\w$>:])(?<!function )' . $otherNamespace . '(?:' . implode('|', $names) . ')(?:Core)?\b'
+                . '(?!\s+&?\s*(?:\.\.\.)?\$)/i'; // a parameter type runs nothing
         }
         preg_match_all($pattern, $code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
 
@@ -409,6 +430,14 @@ class GlMigrationSourceFile
                 $this->classes[$this->resolve($name)] = true;
             }
         }
+
+        $namePattern = self::NAME;
+        preg_match_all('/\b(?:new|implements)\s+(' . $namePattern . '(?:\s*,\s*' . $namePattern . ')*)/i', $this->code, $matches);
+        foreach ($matches[1] as $names) {
+            foreach (preg_split('/\s*,\s*/', $names) as $name) {
+                $this->addRequiredApi($this->withoutCore($this->fullName($name)));
+            }
+        }
     }
 
     private function readCalls()
@@ -421,7 +450,12 @@ class GlMigrationSourceFile
             if (!$isNativeAttribute) {
                 $this->classes[$class] = true;
             }
+            $className = $this->withoutCore($this->fullName($match[1]));
+            if (!$isNativeAttribute && strtolower($match[2]) !== 'class') {
+                $this->addRequiredApi($className);
+            }
             if ($match[3] === '(') {
+                $this->addRequiredApi($className . '::' . $match[2] . '(');
                 $this->staticCalls[$class . '::' . strtolower($match[2])] = true;
             }
         }
@@ -436,17 +470,22 @@ class GlMigrationSourceFile
         }
     }
 
-    /**
-     * Full lowercase class name. "ToolsCore" is the same API as "Tools".
-     */
+    private function addRequiredApi($symbol)
+    {
+        $this->requiredApis[strtolower($symbol)] = $symbol;
+    }
+
     private function resolve($name)
     {
-        $fullName = $this->fullName($name);
-        if (strpos($fullName, '\\') === false) {
-            $fullName = preg_replace('/Core$/', '', $fullName);
-        }
+        return strtolower($this->withoutCore($this->fullName($name)));
+    }
 
-        return strtolower($fullName);
+    /**
+     * "ToolsCore" is the same API as "Tools".
+     */
+    private function withoutCore($fullName)
+    {
+        return strpos($fullName, '\\') === false ? preg_replace('/Core$/', '', $fullName) : $fullName;
     }
 
     private function fullName($name)
