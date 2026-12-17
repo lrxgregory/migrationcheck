@@ -5,6 +5,10 @@ global $_MODULE;
 $_MODULE = array();
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationcheck_7699df32990b8b8878e90aa60b04b370'] = 'Diagnostic de migration vers PrestaShop 8 et 9';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationcheck_0f7cd97569e5cc2227efaed0ef426537'] = 'Liste ce qui bloque une mise à jour : overrides, modules tiers, hooks et API supprimés, version de PHP, thème.';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationcheck_6074a50c2e1b4899bcc782b0da5e09ea'] = 'Diagnostic de migration : PrestaShop {version}';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationcheck_70febc419840ffab3c91c81e9134e375'] = 'Bonjour,';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationcheck_3f865be66a46db9490013614fe6bda76'] = 'Diagnostic vers PrestaShop {target} : {blocking} point(s) bloquant(s), {warning} à vérifier.';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationcheck_db66fcf328989ced85c3ed55d5c8804b'] = 'Ma question :';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationcheck_e47a406050d6ae7c54c38d8acd0687ff'] = 'Niveau {level} verrouillé : points bloquants à corriger avant PrestaShop {version}';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationcheck_23588b4896e3920bf3ad45b2a80d4cf0'] = 'Niveau {level} presque débloqué : points à vérifier avant PrestaShop {version}';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationcheck_a296a0414ffc237f38086f99d6f5572b'] = 'Niveau {level} débloqué : aucun problème détecté pour PrestaShop {version}';
@@ -122,6 +126,7 @@ $_MODULE['<{glmigrationcheck}prestashop>report_0e4f9d50207147a4f60f4fb5ecb01c3e'
 $_MODULE['<{glmigrationcheck}prestashop>report_53510ce72cd33801b7f7e3918869d9b5'] = 'Lecture seule : rien n\'est modifié sur votre boutique.';
 $_MODULE['<{glmigrationcheck}prestashop>report_a794a1b050c963f4646cb52197278d1a'] = 'Rien n\'est envoyé à l\'extérieur : tout est comparé sur votre serveur.';
 $_MODULE['<{glmigrationcheck}prestashop>report_2802b4b5e55b16f591fff2d87f0a6865'] = 'Votre boutique utilise déjà la dernière version connue de ce module : il ne reste aucun niveau.';
+$_MODULE['<{glmigrationcheck}prestashop>report_ad119d5ea30f6c26b58e0af5bc43c9fe'] = 'Contacter le support';
 $_MODULE['<{glmigrationcheck}prestashop>report_8ce66df3fa806fb07cf77c360df375a5'] = 'Ne lancez pas encore la mise à jour sur votre boutique en ligne : certains points la casseraient. Cherchez d\'abord les mises à jour de vos modules, puis faites corriger le reste par un développeur, sur une copie de la boutique.';
 $_MODULE['<{glmigrationcheck}prestashop>report_4bd9ef088a14b5f6fd9ef86e6f33037f'] = 'Besoin d\'aide ?';
 $_MODULE['<{glmigrationcheck}prestashop>report_51bd98c4bfa06d482a158a26a892a378'] = 'Aucun point bloquant détecté. Essayez d\'abord la mise à jour sur une copie de la boutique, et testez les points listés ci-dessous.';

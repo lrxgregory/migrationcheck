@@ -39,6 +39,10 @@
     <p class="alert alert-success">{l s='Your shop already runs the last version known by this module: no level left.' mod='glmigrationcheck'}</p>
   {/if}
 
+  <p class="glmc__support">
+    <a class="btn btn-default" href="{$glmc_support_url|escape:'htmlall':'UTF-8'}">{l s='Contact support' mod='glmigrationcheck'}</a>
+  </p>
+
   {if $glmc_error}
     <div class="alert alert-danger">{$glmc_error|escape:'htmlall':'UTF-8'}</div>
   {/if}

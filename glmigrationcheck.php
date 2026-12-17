@@ -19,6 +19,7 @@ require_once dirname(__FILE__) . '/classes/GlMigrationScanner.php';
 class Glmigrationcheck extends Module
 {
     const BOOKING_URL = 'https://cal.com/gregory-leroux/appel-decouverte';
+    const SUPPORT_EMAIL = 'gregory@gregoryleroux.com';
 
     public function __construct()
     {
@@ -70,9 +71,36 @@ class Glmigrationcheck extends Module
             'glmc_progress' => $report === null ? array() : $this->progress($report['areas']),
             'glmc_error' => $error,
             'glmc_booking_url' => self::BOOKING_URL,
+            'glmc_support_url' => $this->supportUrl($report, $route),
         ));
 
         return $this->display(__FILE__, 'views/templates/admin/report.tpl');
+    }
+
+    /**
+     * Opens the mail app of the merchant: the module sends nothing. Only versions and counts are
+     * filled in, the names of the modules and overrides are left out.
+     *
+     * @param array|null $report see GlMigrationScanner::run()
+     */
+    private function supportUrl($report, array $route)
+    {
+        $subject = $this->l('Migration check: PrestaShop {version}');
+        $lines = array($this->l('Hello,'), '', 'PrestaShop ' . _PS_VERSION_ . ', PHP ' . PHP_VERSION);
+        if ($report !== null) {
+            $subject .= ' → ' . $route[$report['target']];
+            $lines[] = strtr($this->l('Diagnostic for PrestaShop {target}: {blocking} blocking, {warning} to check.'), array(
+                '{target}' => $route[$report['target']],
+                '{blocking}' => $report['counts']['blocking'],
+                '{warning}' => $report['counts']['warning'],
+            ));
+        }
+        $lines[] = '';
+        $lines[] = $this->l('My question:');
+        $subject = strtr($subject, array('{version}' => _PS_VERSION_));
+        $body = implode("\r\n", $lines) . "\r\n";
+
+        return 'mailto:' . self::SUPPORT_EMAIL . '?subject=' . rawurlencode($subject) . '&body=' . rawurlencode($body);
     }
 
     private function reportHeading(array $report, array $route)
