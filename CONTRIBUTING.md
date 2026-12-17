@@ -118,6 +118,10 @@ Run `php dev/build-zip.php`. It writes `dist/glmigrationcheck.zip`, without `dev
 
 ## Before a pull request
 
+Open an issue before any large change, so that we can agree on it first. This module is maintained in my spare time: an answer can take a few weeks, and I may decline a pull request to keep the module simple.
+
+GitHub runs the syntax check, the tests and the translation check on each pull request. I review it once they pass.
+
 - Run `php dev/tests/check.php`: it must end with "All checks passed".
 - Run the diagnostic on a 1.7 shop, for each level.
 - Check that a clean shop still shows no difference in the database and the core files.
