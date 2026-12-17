@@ -336,6 +336,10 @@
   font-weight: 600;
 }
 
+.glmc__support {
+  margin-block-end: var(--glmc-gap-large);
+}
+
 @container (min-width: 700px) {
   .glmc__path {
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));

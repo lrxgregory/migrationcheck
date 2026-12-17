@@ -42,7 +42,7 @@ Tested in the back office on PrestaShop 1.7.6.9 (PHP 5.6), 1.7.8.11 (PHP 7.4) an
 
 - **Read-only:** no hook, no override, no table added. Only the structure of the database tables and the list of modules, hooks and shop themes are read, never your customers, orders or products.
 - **No connection to the outside:** the diagnostic downloads nothing and sends nothing. The official lists of core files are shipped with the module, and everything is compared on your server.
-- **Nothing is sent to the author.** The report ends with a link to book a call, which you are free to ignore.
+- **Nothing is sent to the author.** The "Contact support" button opens your mail app with a prefilled message (PrestaShop and PHP versions, number of points found): you decide whether to send it. The report ends with a link to book a call, which you are free to ignore.
 
 ## Limits
 

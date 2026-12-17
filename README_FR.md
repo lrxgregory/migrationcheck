@@ -42,7 +42,7 @@ Testé dans l'administration de PrestaShop 1.7.6.9 (PHP 5.6), 1.7.8.11 (PHP 7.4)
 
 - **Lecture seule :** aucun hook, aucun override, aucune table ajoutée. Seules la structure des tables et la liste des modules, des hooks et des thèmes des boutiques sont lues, jamais vos clients, vos commandes ou vos produits.
 - **Aucune connexion vers l'extérieur :** le diagnostic ne télécharge rien et n'envoie rien. Les listes officielles des fichiers du cœur sont fournies avec le module, et tout est comparé sur votre serveur.
-- **Rien n'est envoyé à l'auteur.** Le rapport se termine par un lien pour réserver un appel, que vous êtes libre d'ignorer.
+- **Rien n'est envoyé à l'auteur.** Le bouton « Contacter le support » ouvre votre messagerie avec un message prérempli (versions de PrestaShop et de PHP, nombre de points trouvés) : c'est vous qui l'envoyez, ou non. Le rapport se termine par un lien pour réserver un appel, que vous êtes libre d'ignorer.
 
 ## Limites
 
