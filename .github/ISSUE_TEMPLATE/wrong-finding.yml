@@ -1,0 +1,52 @@
+name: Wrong or missing finding
+description: The report shows a problem that is not one, or misses a real one
+title: '[Finding] '
+body:
+  - type: markdown
+    attributes:
+      value: Remove customer names, credentials and domain names before you send this form. It is public.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong?
+      options:
+        - The finding is not a real problem (false positive)
+        - A real problem is not reported
+        - The severity is wrong
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: prestashop
+    attributes:
+      label: PrestaShop version
+      placeholder: 1.7.8.11
+    validations:
+      required: true
+  - type: input
+    id: php
+    attributes:
+      label: PHP version
+      placeholder: '7.4'
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Target level chosen in the module
+      placeholder: '8'
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: Exact text of the finding
+      description: If a problem is missing from the report, describe it here.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code concerned
+      description: If you can share it. The first line of the method is often enough.
+      render: php

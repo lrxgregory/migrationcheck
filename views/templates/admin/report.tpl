@@ -33,7 +33,7 @@
       </ol>
 
       <p class="glmc__loading" role="status" data-glmc-loading data-text="{l s='Diagnostic in progress…' mod='glmigrationcheck'}"></p>
-      <p class="glmc__hint">{l s='Read-only: nothing is changed on your shop.' mod='glmigrationcheck'} {l s='The list of original files is downloaded from PrestaShop: only your version number is sent.' mod='glmigrationcheck'}</p>
+      <p class="glmc__hint">{l s='Read-only: nothing is changed on your shop.' mod='glmigrationcheck'} {l s='Nothing is sent outside: everything is compared on your server.' mod='glmigrationcheck'}</p>
     </form>
   {else}
     <p class="alert alert-success">{l s='Your shop already runs the last version known by this module: no level left.' mod='glmigrationcheck'}</p>

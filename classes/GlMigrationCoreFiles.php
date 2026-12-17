@@ -1,9 +1,8 @@
 <?php
 /**
- * Core files changed by hand: compares them with the MD5 list PrestaShop publishes for each version.
+ * Core files changed by hand: compares them with the MD5 lists PrestaShop publishes for each version.
  *
- * The list is downloaded when the diagnostic runs (1 to 4 MB, too heavy to ship for every version).
- * Only the PrestaShop version number is sent.
+ * The lists are shipped in data/core-files.txt: nothing is downloaded, nothing is sent.
  */
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -11,8 +10,11 @@ if (!defined('_PS_VERSION_')) {
 
 class GlMigrationCoreFiles
 {
-    const LIST_URL = 'https://api.prestashop.com/xml/md5/%s.xml';
-    const TIMEOUT_SECONDS = 30;
+    // Enough to see a change (1 chance in 16 million to miss one), and half the weight of the module.
+    const HASH_LENGTH = 6;
+
+    // Replaced by the tests.
+    public static $listFile = __DIR__ . '/../data/core-files.txt';
 
     // The other folders hold content, modules, themes or generated files: they differ on every shop.
     private static $checkedFolders = array(
@@ -26,33 +28,30 @@ class GlMigrationCoreFiles
     );
 
     /**
-     * @return array|null path => MD5, null when the list cannot be downloaded or read
+     * @return array|null path => short hash, null when the module does not know this version
      */
     public static function reference($version)
     {
-        if (!preg_match('/^\d+(\.\d+)+$/', $version)) {
+        $handle = is_readable(self::$listFile) ? fopen(self::$listFile, 'r') : false;
+        if (!$handle) {
             return null;
         }
-        $url = sprintf(self::LIST_URL, $version);
-        try {
-            $content = Tools::file_get_contents($url, false, null, self::TIMEOUT_SECONDS);
-        } catch (Exception $exception) {
-            $content = false; // PrestaShop throws in debug mode: the rest of the report must survive
-        }
-        if (!$content) {
-            return null;
-        }
-
-        $previousSetting = libxml_use_internal_errors(true);
-        $xml = simplexml_load_string($content, 'SimpleXMLElement', LIBXML_NONET);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previousSetting);
-        if ($xml === false || !isset($xml->ps_root_dir)) {
-            return null;
-        }
-
+        // First line: the versions. Other lines: path, then "hash ranges" for each different content.
+        $versions = explode("\t", rtrim(fgets($handle), "\n"));
+        $number = array_search($version, $versions, true);
         $hashes = array();
-        self::collect($xml->ps_root_dir, '', $hashes);
+        while ($number !== false && ($line = fgets($handle)) !== false) {
+            $fields = explode("\t", rtrim($line, "\n"));
+            $path = array_shift($fields);
+            foreach ($fields as $field) {
+                list($hash, $ranges) = explode(' ', $field);
+                if (self::isInRanges($number, $ranges)) {
+                    $hashes[$path] = $hash;
+                    break;
+                }
+            }
+        }
+        fclose($handle);
 
         return empty($hashes) ? null : $hashes;
     }
@@ -67,9 +66,6 @@ class GlMigrationCoreFiles
     {
         $result = array('modified' => array(), 'missing' => array(), 'count' => 0);
         foreach ($reference as $path => $hash) {
-            if (!self::isChecked($path)) {
-                continue;
-            }
             $isAdminFile = strpos($path, 'admin/') === 0;
             $shopPath = $isAdminFile ? $adminFolder . substr($path, strlen('admin')) : $path;
             $file = $rootDir . '/' . $shopPath;
@@ -90,19 +86,30 @@ class GlMigrationCoreFiles
         return $result;
     }
 
-    private static function collect(SimpleXMLElement $folder, $prefix, array &$hashes)
+    /**
+     * @param string $ranges e.g. "0-12,15-15"
+     */
+    private static function isInRanges($number, $ranges)
     {
-        foreach ($folder->children() as $node) {
-            $path = $prefix . $node['name'];
-            if ($node->getName() === 'md5file') {
-                $hashes[$path] = strtolower(trim((string) $node));
-            } else {
-                self::collect($node, $path . '/', $hashes);
+        foreach (explode(',', $ranges) as $range) {
+            list($first, $last) = explode('-', $range);
+            if ($number >= (int) $first && $number <= (int) $last) {
+                return true;
             }
         }
+
+        return false;
     }
 
-    private static function isChecked($path)
+    public static function shortHash($md5)
+    {
+        return substr($md5, 0, self::HASH_LENGTH);
+    }
+
+    /**
+     * Used to generate the list: it only holds the files to check.
+     */
+    public static function isChecked($path)
     {
         foreach (self::$ignoredPaths as $ignored) {
             if (strpos($path, $ignored) === 0) {
@@ -122,12 +129,12 @@ class GlMigrationCoreFiles
      */
     private static function isSameFile($file, $hash)
     {
-        if (md5_file($file) === $hash) {
+        if (self::shortHash(md5_file($file)) === $hash) {
             return true;
         }
         $content = file_get_contents($file);
         $unixContent = str_replace("\r\n", "\n", $content);
 
-        return md5($unixContent) === $hash;
+        return self::shortHash(md5($unixContent)) === $hash;
     }
 }

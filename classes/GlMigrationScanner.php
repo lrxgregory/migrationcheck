@@ -896,7 +896,7 @@ class GlMigrationScanner
                 self::SEVERITY_INFO,
                 'files',
                 $this->l('Core files not checked'),
-                $this->l('The list of original files could not be downloaded from api.prestashop.com.')
+                $this->l('The module has no reference for PrestaShop {version}.', array('{version}' => _PS_VERSION_))
             );
 
             return;

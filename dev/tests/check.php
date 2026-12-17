@@ -43,23 +43,22 @@ function removeShopRoot($root)
     }
 }
 
-/** Same format as api.prestashop.com/xml/md5. The theme file is not in the shop but must be ignored. */
-function md5List($damaged)
+/** Same format as data/core-files.txt, with another version that must not be mixed up. */
+function writeFileList($file, $damaged)
 {
-    $same = md5("same\n");
-    $changes = $damaged
-        ? "<md5file name=\"LabModified.php\">$same</md5file><md5file name=\"LabMissing.php\">$same</md5file>"
-        : '';
-
-    return "<checksum_list><ps_root_dir version=\"1.7.8.11\">
-        <dir name=\"admin\"><md5file name=\"functions.php\">$same</md5file></dir>
-        <dir name=\"classes\">
-            <md5file name=\"LabSame.php\">$same</md5file>
-            <md5file name=\"LabLineEndings.php\">$same</md5file>
-            $changes
-        </dir>
-        <dir name=\"themes\"><md5file name=\"ignored.tpl\">$same</md5file></dir>
-    </ps_root_dir></checksum_list>";
+    $same = GlMigrationCoreFiles::shortHash(md5("same\n"));
+    $lines = array(
+        "1.7.0.0\t1.7.8.10\t1.7.8.11",
+        "admin/functions.php\t$same 0-2",
+        "classes/LabSame.php\tffffff 0-1\t$same 2-2",
+        "classes/LabLineEndings.php\tffffff 1-1\t$same 0-0,2-2",
+        "classes/LabOldVersion.php\t$same 0-1",
+    );
+    if ($damaged) {
+        $lines[] = "classes/LabModified.php\t$same 0-2";
+        $lines[] = "classes/LabMissing.php\t$same 0-2";
+    }
+    file_put_contents($file, implode("\n", $lines) . "\n");
 }
 
 $shopRoot = buildShopRoot();
@@ -81,17 +80,10 @@ class Module
 
 class Tools
 {
-    /** Answer to the download of the MD5 list: text, false (failure) or null (exception, as in debug mode). */
-    public static $md5List;
-
     public static function file_get_contents($file)
     {
-        if (strpos($file, 'https://') === 0) {
-            if (self::$md5List === null) {
-                throw new Exception('file_get_contents_curl failed to download');
-            }
-
-            return self::$md5List;
+        if (strpos($file, '://') !== false) {
+            throw new Exception("The module must never go online: $file");
         }
 
         return file_get_contents($file);
@@ -169,7 +161,10 @@ function check($label, $passed)
     echo ($passed ? '  ok    ' : '  FAIL  ') . $label . "\n";
 }
 
-Tools::$md5List = md5List(true);
+$shippedList = GlMigrationCoreFiles::$listFile;
+$testList = $shopRoot . '/classes/core-files.php'; // .php: removed with the test shop
+GlMigrationCoreFiles::$listFile = $testList;
+writeFileList($testList, true);
 
 $common = array(
     '1 core file(s) modified' => 'blocking',
@@ -346,7 +341,7 @@ function findingsOf($category)
 
 echo "Healthy shop\n";
 Db::$damaged = false;
-Tools::$md5List = md5List(false);
+writeFileList($testList, false);
 if (GlMigrationSchema::reference(_PS_VERSION_) !== null) {
     $expectedDatabase = 'info: Database structure consistent with PrestaShop ' . _PS_VERSION_;
     check($expectedDatabase, findingsOf('database') === array($expectedDatabase));
@@ -354,11 +349,15 @@ if (GlMigrationSchema::reference(_PS_VERSION_) !== null) {
 $expectedFiles = 'info: Core files identical to PrestaShop ' . _PS_VERSION_;
 check($expectedFiles, findingsOf('files') === array($expectedFiles));
 
-echo "MD5 list unavailable\n";
-$failedAnswers = array('download failed' => false, 'exception' => null, 'not XML' => '<html><p>Error');
-foreach ($failedAnswers as $label => $answer) {
-    Tools::$md5List = $answer;
-    check($label, findingsOf('files') === array('info: Core files not checked'));
+echo "List of core files\n";
+GlMigrationCoreFiles::$listFile = $shopRoot . '/absent.txt';
+check('list absent: not checked', findingsOf('files') === array('info: Core files not checked'));
+GlMigrationCoreFiles::$listFile = $shippedList;
+check('unknown version: no reference', GlMigrationCoreFiles::reference('1.7.99.0') === null);
+$schemaVersions = array_keys(require $modulePath . '/data/schema/versions.php');
+foreach (array($schemaVersions[0], '1.7.8.11', end($schemaVersions)) as $version) {
+    $files = GlMigrationCoreFiles::reference($version);
+    check("shipped list of $version", count($files) > 10000 && isset($files['classes/Product.php']));
 }
 
 $edgeCases = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/check-edge-cases.php');

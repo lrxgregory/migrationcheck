@@ -88,7 +88,6 @@ $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_99cc74dd8c639bff8a25d
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_5bb46ac5ac159e10c7d4b7869eb9bc2f'] = '{count} colonne(s) du cœur avec un type plus petit ou différent';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_b9ff459398dc77b7048220bd8ecf5782'] = 'Des valeurs longues peuvent être coupées ou refusées. Format : type attendu → type dans cette boutique.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_4c5704860d47e0cde9701843f47702bb'] = 'Fichiers du cœur non vérifiés';
-$_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_e00fa31a91f7a27e99d4d9502cf5c0b9'] = 'La liste des fichiers d\'origine n\'a pas pu être téléchargée depuis api.prestashop.com.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_2a83eb06d769fe1c59ab23662c71a708'] = 'Fichiers du cœur identiques à PrestaShop {version}';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_b0af7c0487c1d3a5ada669eb13267962'] = '{count} fichiers comparés.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_bfb0077849dcff6f78acc7fa54703fbb'] = '{count} fichier(s) du cœur modifié(s)';
@@ -118,7 +117,7 @@ $_MODULE['<{glmigrationcheck}prestashop>report_7c7c3b2a52ecafb368f2ba863e2a61ed'
 $_MODULE['<{glmigrationcheck}prestashop>report_9df16b34842f78a21400d9661d8d66a8'] = 'Lancer le diagnostic';
 $_MODULE['<{glmigrationcheck}prestashop>report_0e4f9d50207147a4f60f4fb5ecb01c3e'] = 'Diagnostic en cours…';
 $_MODULE['<{glmigrationcheck}prestashop>report_53510ce72cd33801b7f7e3918869d9b5'] = 'Lecture seule : rien n\'est modifié sur votre boutique.';
-$_MODULE['<{glmigrationcheck}prestashop>report_ddb266e75b74ff84b55c7bc2515c320e'] = 'La liste des fichiers d\'origine est téléchargée chez PrestaShop : seul votre numéro de version est envoyé.';
+$_MODULE['<{glmigrationcheck}prestashop>report_a794a1b050c963f4646cb52197278d1a'] = 'Rien n\'est envoyé à l\'extérieur : tout est comparé sur votre serveur.';
 $_MODULE['<{glmigrationcheck}prestashop>report_2802b4b5e55b16f591fff2d87f0a6865'] = 'Votre boutique utilise déjà la dernière version connue de ce module : il ne reste aucun niveau.';
 $_MODULE['<{glmigrationcheck}prestashop>report_8ce66df3fa806fb07cf77c360df375a5'] = 'Ne lancez pas encore la mise à jour sur votre boutique en ligne : certains points la casseraient. Cherchez d\'abord les mises à jour de vos modules, puis faites corriger le reste par un développeur, sur une copie de la boutique.';
 $_MODULE['<{glmigrationcheck}prestashop>report_4bd9ef088a14b5f6fd9ef86e6f33037f'] = 'Besoin d\'aide ?';

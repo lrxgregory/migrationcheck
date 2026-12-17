@@ -41,7 +41,7 @@ Tested in the back office on PrestaShop 1.7.6.9 (PHP 5.6), 1.7.8.11 (PHP 7.4) an
 ## Privacy
 
 - **Read-only:** no hook, no override, no table added. Only the structure of the database tables and the list of modules and hooks are read, never your customers, orders or products.
-- **One request to the outside:** the list of original core files is downloaded from `api.prestashop.com`. Only your PrestaShop version number is sent. If the download fails, the rest of the report still works.
+- **No connection to the outside:** the diagnostic downloads nothing and sends nothing. The official lists of core files are shipped with the module, and everything is compared on your server.
 - **Nothing is sent to the author.** The report ends with a link to book a call, which you are free to ignore.
 
 ## Limits
@@ -54,6 +54,7 @@ This report helps you prepare a migration, it does not replace a test on a copy 
 - Newer versions of your modules are not looked up: check them in the module manager and with each publisher.
 - Templates of custom themes are not analysed.
 - Files added to the core folders are not reported.
+- Core files and database are compared up to PrestaShop 9.2.1. For a version released later, the report says they were not checked: update the module.
 - About fifteen database tables are not covered (languages, shops, back office menu, attributes, stock movements…).
 - At most 400 PHP files are read per module, up to 500 KB each. The report tells you what was left out.
 
@@ -63,4 +64,6 @@ Bug reports and false positives are welcome: please give your PrestaShop version
 
 ## Licence
 
-[OSL-3.0](LICENSE) · Grégory Leroux
+[OSL-3.0](LICENSE)
+
+Created and maintained by [Grégory Leroux](https://gregoryleroux.com), freelance PrestaShop developer.
