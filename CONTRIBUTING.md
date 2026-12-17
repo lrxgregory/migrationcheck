@@ -28,7 +28,7 @@ The module always compares the shop with a reference. There are two kinds:
 | Database, core files | the **current** version of the shop | Is the shop still in its original state? |
 | Overrides, third-party modules | the **target** version | Will this code still work after the update? |
 
-This is why `data/schema/` covers every version (each shop has its own), while `data/core-*.php` only holds the last version of each major (every shop goes to the same one).
+This is why `data/schema/` and `data/core-files.txt` cover every version (each shop has its own), while `data/core-*.php` only holds the last version of each major (every shop goes to the same one).
 
 ```
 glmigrationcheck.php   getContent(): reads the chosen level
@@ -46,7 +46,7 @@ report.tpl             displays the findings
 | `GlMigrationScanner` | Runs the checks, decides how serious each problem is, writes the findings |
 | `GlMigrationKnowledgeBase` | Target versions, PHP ranges, removed hooks and APIs |
 | `GlMigrationSchema` | Compares the structure of the database |
-| `GlMigrationCoreFiles` | Compares the core files with the MD5 list published by PrestaShop |
+| `GlMigrationCoreFiles` | Compares the core files with `data/core-files.txt`, made from the MD5 lists published by PrestaShop |
 | `GlMigrationSourceFile` | Reads a PHP file from its tokens, without running it |
 | `GlMigrationCoreClasses` | Looks up a class or a method in `data/core-*.php`, parents included |
 | `GlMigrationSignature` | Compares two method signatures with the inheritance rules of PHP |
@@ -71,7 +71,7 @@ To discover the code, start with `GlMigrationScanner::run()`, then `checkCoreFil
 - **Never load a third-party module.** Its files are read as text: a broken module would crash the page.
 - **Blocking means proven.** If you are not sure, the finding is "to check". A false alarm costs more trust than a cautious warning.
 - **Say what was not checked.** When a check cannot run, add a finding. "No problem found" must stay true.
-- **No data leaves the shop,** except the version number used to download the MD5 list.
+- **Never go online.** The diagnostic downloads nothing and sends nothing: ship the data in `data/`.
 - Comments in English. CSS uses BEM, with the `glmc` prefix.
 
 ### Choices that may surprise you
@@ -108,12 +108,13 @@ The classic `l()` format is used because PrestaShop 1.7.6 does not read the `.xl
 1. Run `php dev/build-core-classes.php <PrestaShop folder> <version>`.
 2. Change the version in `GlMigrationKnowledgeBase::route()`.
 3. Add the database structure with `php dev/build-schemas.php <folder>`. It expects one `<version>.tsv` file per version (table, column, type), and **rebuilds the whole list**: give it every version, not only the new one.
+4. Then run `php dev/build-core-files.php <folder>`. It reads the versions of `data/schema/versions.php`, and downloads their MD5 lists into this folder, which must be outside the module.
 
 Never edit `data/` or `translations/fr.php` by hand: they are generated.
 
 ### Build the zip
 
-Run `php dev/build-zip.php`. It writes `dist/glmigrationcheck.zip`, without `dev/`. Do not share the "Download ZIP" of GitHub: its folder does not have the name PrestaShop expects. If the module needs a new top-level file or folder, add it to the list in the script.
+Run `php dev/build-zip.php`. It writes `dist/glmigrationcheck.zip`, without `dev/`. Do not share the "Download ZIP" of GitHub: its folder does not have the name PrestaShop expects. If the module needs a new top-level file or folder, add it to the list in the script. Keep the zip under 2 MB, the default upload limit of PHP.
 
 ## Before a pull request
 

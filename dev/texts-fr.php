@@ -137,9 +137,8 @@ return array(
 
     // Core files
     'Core files' => 'Fichiers du cœur',
-    'The list of original files is downloaded from PrestaShop: only your version number is sent.' => 'La liste des fichiers d\'origine est téléchargée chez PrestaShop : seul votre numéro de version est envoyé.',
+    'Nothing is sent outside: everything is compared on your server.' => 'Rien n\'est envoyé à l\'extérieur : tout est comparé sur votre serveur.',
     'Core files not checked' => 'Fichiers du cœur non vérifiés',
-    'The list of original files could not be downloaded from api.prestashop.com.' => 'La liste des fichiers d\'origine n\'a pas pu être téléchargée depuis api.prestashop.com.',
     'Core files identical to PrestaShop {version}' => 'Fichiers du cœur identiques à PrestaShop {version}',
     '{count} files compared.' => '{count} fichiers comparés.',
     '{count} core file(s) modified' => '{count} fichier(s) du cœur modifié(s)',

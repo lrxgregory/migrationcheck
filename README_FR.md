@@ -41,7 +41,7 @@ Testé dans l'administration de PrestaShop 1.7.6.9 (PHP 5.6), 1.7.8.11 (PHP 7.4)
 ## Vie privée
 
 - **Lecture seule :** aucun hook, aucun override, aucune table ajoutée. Seules la structure des tables et la liste des modules et des hooks sont lues, jamais vos clients, vos commandes ou vos produits.
-- **Une seule requête vers l'extérieur :** la liste des fichiers d'origine est téléchargée depuis `api.prestashop.com`. Seul votre numéro de version de PrestaShop est envoyé. Si le téléchargement échoue, le reste du rapport fonctionne quand même.
+- **Aucune connexion vers l'extérieur :** le diagnostic ne télécharge rien et n'envoie rien. Les listes officielles des fichiers du cœur sont fournies avec le module, et tout est comparé sur votre serveur.
 - **Rien n'est envoyé à l'auteur.** Le rapport se termine par un lien pour réserver un appel, que vous êtes libre d'ignorer.
 
 ## Limites
@@ -54,6 +54,7 @@ Ce rapport aide à préparer une migration, il ne remplace pas un test sur une c
 - Les nouvelles versions de vos modules ne sont pas recherchées : regardez dans le gestionnaire de modules et chez chaque éditeur.
 - Les templates des thèmes personnalisés ne sont pas analysés.
 - Les fichiers ajoutés dans les dossiers du cœur ne sont pas signalés.
+- Les fichiers du cœur et la base sont comparés jusqu'à PrestaShop 9.2.1. Pour une version sortie après, le rapport indique qu'ils n'ont pas été vérifiés : mettez le module à jour.
 - Une quinzaine de tables ne sont pas couvertes (langues, boutiques, menu de l'administration, attributs, mouvements de stock…).
 - 400 fichiers PHP au maximum sont lus par module, jusqu'à 500 Ko chacun. Le rapport indique ce qui a été laissé de côté.
 
@@ -63,4 +64,6 @@ Les bugs et les fausses alertes sont bons à signaler : indiquez votre version d
 
 ## Licence
 
-[OSL-3.0](LICENSE) · Grégory Leroux
+[OSL-3.0](LICENSE)
+
+Module créé et maintenu par [Grégory Leroux](https://gregoryleroux.com), développeur PrestaShop freelance.
