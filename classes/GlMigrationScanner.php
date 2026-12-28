@@ -178,6 +178,8 @@ class GlMigrationScanner
         }
 
         $installed = $this->installedModuleNames();
+        // Inventory of what the installed modules put in /override at install, built once:
+        // 'classes/Cart.php' => 'getordertotal' => array('mypayment'). A member nobody ships was added by hand.
         $shippedMembers = $this->shippedOverrideMembers($installed);
         $targetCore = $this->core($this->target);
         $count = 0;
@@ -591,6 +593,7 @@ class GlMigrationScanner
                 $this->oversizedFiles[] = $relative;
                 continue;
             }
+            // Read the file once, without running it: what it calls, declares and tests.
             $source = new GlMigrationSourceFile(Tools::file_get_contents($file));
             $usagesByFile[$relative] = $this->removedSymbolsIn($source, $file);
             // The overrides shipped by the module are compared once installed, in /override.
@@ -1067,7 +1070,13 @@ class GlMigrationScanner
         foreach ($found as $symbol => $usage) {
             $symbolParts = explode('::', $symbol);
             $objectSymbol = isset($symbolParts[1]) ? '->' . $symbolParts[1] : '';
-            if (isset($found[$objectSymbol]) && ($usage['kind'] === 'certain' || $found[$objectSymbol]['kind'] !== 'certain')) {
+            if (!isset($found[$objectSymbol])) {
+                continue;
+            }
+            $isClassCallCertain = $usage['kind'] === 'certain';
+            $isObjectCallCertain = $found[$objectSymbol]['kind'] === 'certain';
+            // Keep the object call only when it is the single certain one of the two.
+            if ($isClassCallCertain || !$isObjectCallCertain) {
                 unset($found[$objectSymbol]);
             }
         }
@@ -1203,8 +1212,10 @@ class GlMigrationScanner
     private function majorOf($version)
     {
         $parts = explode('.', $version);
+        // 1.7.8.11 => "1.7", 8.2.9 => "8"
+        $isVersionOne = $parts[0] === '1' && isset($parts[1]);
 
-        return $parts[0] === '1' && isset($parts[1]) ? '1.' . $parts[1] : $parts[0];
+        return $isVersionOne ? '1.' . $parts[1] : $parts[0];
     }
 
     private function countBySeverity()

@@ -205,8 +205,12 @@ class GlMigrationSourceFile
         $depth = substr_count($afterTest, '{') - substr_count($afterTest, '}');
         $hasElse = preg_match('/\belse\b/i', $afterTest) === 1;
         $isLowerBound = in_array(strtolower($operator), array('>', '>=', 'gt', 'ge'), true);
+        // "if (version >= 1.7) { here }": still inside the block, no else reached.
+        $isInsideLowerBoundBlock = $isLowerBound && $depth > 0 && !$hasElse;
+        // "if (version < 1.4) {...} else { here }": inside the else, one level deep.
+        $isInsideElseOfUpperBound = !$isLowerBound && $depth === 1 && $hasElse;
 
-        return $isLowerBound ? $depth > 0 && !$hasElse : $depth === 1 && $hasElse;
+        return $isInsideLowerBoundBlock || $isInsideElseOfUpperBound;
     }
 
     /**
