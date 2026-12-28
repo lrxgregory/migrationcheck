@@ -77,17 +77,23 @@ class GlMigrationCoreFiles
     }
 
     /**
+     * Checks each file of the reference on the disk of this shop. Only says what differs:
+     * GlMigrationScanner::checkCoreFiles() decides how serious it is.
+     *
      * @param array  $reference   see reference()
      * @param string $adminFolder current name of the admin folder, renamed on every shop
      *
-     * @return array modified, missing, unreadable: paths in this shop, count: number of files compared
+     * @return array modified, missing, unreadable: paths in this shop, count: number of files compared,
+     *               e.g. array('modified' => array('classes/Cart.php'), 'missing' => array(), 'unreadable' => array(), 'count' => 2)
      */
     public static function compare(array $reference, $rootDir, $adminFolder)
     {
         $result = array('modified' => array(), 'missing' => array(), 'unreadable' => array(), 'count' => 0);
         foreach ($reference as $path => $hash) {
+            // "admin/.htaccess" in the list is "admin482/.htaccess" in this shop.
             $shopPath = self::shopPath($path, $adminFolder);
             $file = $rootDir . '/' . $shopPath;
+            // Each continue below leaves a file that cannot be compared, as soon as it is known.
             if (!is_file($file)) {
                 if (self::isCodeFile($path)) {
                     ++$result['count'];
@@ -95,6 +101,7 @@ class GlMigrationCoreFiles
                 }
                 continue;
             }
+            // No hash without reading the file: say it rather than count it as identical.
             if (!is_readable($file)) {
                 $result['unreadable'][] = $shopPath;
                 continue;
@@ -203,9 +210,11 @@ class GlMigrationCoreFiles
      */
     private static function isSameFile($file, $hash)
     {
+        // Usual case first: md5_file() reads the file without loading it whole in memory.
         if (self::shortHash(md5_file($file)) === $hash) {
             return true;
         }
+        // Only for the rare different files: compare again with Unix line endings.
         $content = file_get_contents($file);
         $unixContent = str_replace("\r\n", "\n", $content);
 
