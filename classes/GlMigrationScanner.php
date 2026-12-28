@@ -1067,7 +1067,13 @@ class GlMigrationScanner
         foreach ($found as $symbol => $usage) {
             $symbolParts = explode('::', $symbol);
             $objectSymbol = isset($symbolParts[1]) ? '->' . $symbolParts[1] : '';
-            if (isset($found[$objectSymbol]) && ($usage['kind'] === 'certain' || $found[$objectSymbol]['kind'] !== 'certain')) {
+            if (!isset($found[$objectSymbol])) {
+                continue;
+            }
+            $isClassCallCertain = $usage['kind'] === 'certain';
+            $isObjectCallCertain = $found[$objectSymbol]['kind'] === 'certain';
+            // Keep the object call only when it is the single certain one of the two.
+            if ($isClassCallCertain || !$isObjectCallCertain) {
                 unset($found[$objectSymbol]);
             }
         }
@@ -1203,8 +1209,10 @@ class GlMigrationScanner
     private function majorOf($version)
     {
         $parts = explode('.', $version);
+        // 1.7.8.11 => "1.7", 8.2.9 => "8"
+        $isVersionOne = $parts[0] === '1' && isset($parts[1]);
 
-        return $parts[0] === '1' && isset($parts[1]) ? '1.' . $parts[1] : $parts[0];
+        return $isVersionOne ? '1.' . $parts[1] : $parts[0];
     }
 
     private function countBySeverity()
