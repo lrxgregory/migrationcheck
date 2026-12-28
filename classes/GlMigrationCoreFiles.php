@@ -44,7 +44,10 @@ class GlMigrationCoreFiles
     );
 
     /**
-     * @return array|null path => short hash, null when the module does not know this version
+     * Official files of one version and their hash, rebuilt from data/core-files.txt (format: see $header).
+     *
+     * @return array|null path => short hash, e.g. array('classes/Cart.php' => 'eafac8', ...),
+     *                    null when the module does not know this version
      */
     public static function reference($version)
     {
@@ -53,18 +56,23 @@ class GlMigrationCoreFiles
             return null;
         }
         // Read line by line: the list holds every version, only the hashes of one are kept in memory.
+        // Reads the first lines, so the loop below starts with the first file.
         $versionNumber = self::versionNumber($handle, $version);
         $hashes = array();
+        // Unknown version: no loop. Otherwise, one turn per file, until fgets() returns false at the end.
         while ($versionNumber !== false && ($line = fgets($handle)) !== false) {
+            // "admin/.htaccess<tab>98055f 0-59<tab>f9801a 60-83" => path, then one field per content.
             $fields = explode("\t", rtrim($line, "\n"));
             $path = array_shift($fields);
             $hash = self::hashForVersion($fields, $versionNumber);
+            // null: this file is not part of the version, e.g. removed since 1.7.
             if ($hash !== null) {
                 $hashes[$path] = $hash;
             }
         }
         fclose($handle);
 
+        // null rather than an empty array: the report must say "not checked", not "0 files, all identical".
         return empty($hashes) ? null : $hashes;
     }
 
