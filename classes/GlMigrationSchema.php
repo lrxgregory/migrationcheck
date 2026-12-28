@@ -93,9 +93,12 @@ class GlMigrationSchema
                 }
                 $actualType = $actual[$table][$column];
                 $change = $name . ' (' . $type . ' → ' . $actualType . ')';
-                if (!self::canHold($actualType, $type)) {
+                // Can this shop's column hold every value of the original type, and the other way round?
+                $isLargeEnough = self::canHold($actualType, $type);
+                $isSmallEnough = self::canHold($type, $actualType);
+                if (!$isLargeEnough) {
                     $differences['reducedColumns'][] = $change;
-                } elseif (!self::canHold($type, $actualType)) {
+                } elseif (!$isSmallEnough) {
                     $differences['enlargedColumns'][] = $change;
                 }
             }
