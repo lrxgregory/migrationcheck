@@ -930,7 +930,8 @@ class GlMigrationScanner
 
         $adminFolder = basename(_PS_ADMIN_DIR_);
         $result = GlMigrationCoreFiles::compare($reference, _PS_ROOT_DIR_, $adminFolder);
-        if (empty($result['modified']) && empty($result['missing'])) {
+        $hasDifference = !empty($result['modified']) || !empty($result['missing']);
+        if (!$hasDifference && empty($result['unreadable'])) {
             $this->add(
                 self::SEVERITY_INFO,
                 'files',
@@ -956,6 +957,15 @@ class GlMigrationScanner
                 $this->l('{count} core file(s) missing', array('{count}' => count($result['missing']))),
                 $this->l('Deleted by hand, or left out by an incomplete update or transfer.'),
                 $this->fileList($result['missing'])
+            );
+        }
+        if (!empty($result['unreadable'])) {
+            $this->add(
+                self::SEVERITY_WARNING,
+                'files',
+                $this->l('{count} core file(s) not readable', array('{count}' => count($result['unreadable']))),
+                $this->l('The web server cannot read them, so they were not compared. Check their permissions.'),
+                $this->fileList($result['unreadable'])
             );
         }
     }

@@ -36,19 +36,15 @@ class GlMigrationCoreFiles
         if (!$handle) {
             return null;
         }
-        // First line: the versions. Other lines: path, then "hash ranges" for each different content.
-        $versions = explode("\t", rtrim(fgets($handle), "\n"));
-        $number = array_search($version, $versions, true);
+        // Read line by line: the list holds every version, only the hashes of one are kept in memory.
+        $versionNumber = self::versionNumber($handle, $version);
         $hashes = array();
-        while ($number !== false && ($line = fgets($handle)) !== false) {
+        while ($versionNumber !== false && ($line = fgets($handle)) !== false) {
             $fields = explode("\t", rtrim($line, "\n"));
             $path = array_shift($fields);
-            foreach ($fields as $field) {
-                list($hash, $ranges) = explode(' ', $field);
-                if (self::isInRanges($number, $ranges)) {
-                    $hashes[$path] = $hash;
-                    break;
-                }
+            $hash = self::hashForVersion($fields, $versionNumber);
+            if ($hash !== null) {
+                $hashes[$path] = $hash;
             }
         }
         fclose($handle);
@@ -60,30 +56,78 @@ class GlMigrationCoreFiles
      * @param array  $reference   see reference()
      * @param string $adminFolder current name of the admin folder, renamed on every shop
      *
-     * @return array modified: paths, missing: paths, count: number of files compared
+     * @return array modified, missing, unreadable: paths in this shop, count: number of files compared
      */
     public static function compare(array $reference, $rootDir, $adminFolder)
     {
-        $result = array('modified' => array(), 'missing' => array(), 'count' => 0);
+        $result = array('modified' => array(), 'missing' => array(), 'unreadable' => array(), 'count' => 0);
         foreach ($reference as $path => $hash) {
-            $isAdminFile = strpos($path, 'admin/') === 0;
-            $shopPath = $isAdminFile ? $adminFolder . substr($path, strlen('admin')) : $path;
+            $shopPath = self::shopPath($path, $adminFolder);
             $file = $rootDir . '/' . $shopPath;
             if (!is_file($file)) {
-                // Often left out by Git or a deployment: composer.lock, .project, *.dist…
-                if (preg_match('/\.(php|tpl|twig|js|css|xml|xlf|yml|yaml)$/', $path)) {
+                if (self::isCodeFile($path)) {
                     ++$result['count'];
                     $result['missing'][] = $shopPath;
                 }
-            } elseif (is_readable($file)) {
-                ++$result['count'];
-                if (!self::isSameFile($file, $hash)) {
-                    $result['modified'][] = $shopPath;
-                }
+                continue;
+            }
+            if (!is_readable($file)) {
+                $result['unreadable'][] = $shopPath;
+                continue;
+            }
+            ++$result['count'];
+            if (!self::isSameFile($file, $hash)) {
+                $result['modified'][] = $shopPath;
             }
         }
 
         return $result;
+    }
+
+    /**
+     * Position of the version in the first line of the list, false when the module does not know it.
+     */
+    private static function versionNumber($handle, $version)
+    {
+        $header = rtrim(fgets($handle), "\n");
+        $versions = explode("\t", $header);
+
+        return array_search($version, $versions, true);
+    }
+
+    /**
+     * @param array $fields "hash ranges" of one file, e.g. array("98055f 0-59", "f9801a 60-96")
+     *
+     * @return string|null null when the file is not part of this version
+     */
+    private static function hashForVersion(array $fields, $versionNumber)
+    {
+        foreach ($fields as $field) {
+            list($hash, $ranges) = explode(' ', $field);
+            if (self::isInRanges($versionNumber, $ranges)) {
+                return $hash;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The lists say "admin/": every shop renames this folder.
+     */
+    private static function shopPath($path, $adminFolder)
+    {
+        $isAdminFile = strpos($path, 'admin/') === 0;
+
+        return $isAdminFile ? $adminFolder . substr($path, strlen('admin')) : $path;
+    }
+
+    /**
+     * A missing composer.lock, .project or *.dist is common after a deployment and does not matter.
+     */
+    private static function isCodeFile($path)
+    {
+        return preg_match('/\.(php|tpl|twig|js|css|xml|xlf|yml|yaml)$/', $path) === 1;
     }
 
     /**

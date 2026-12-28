@@ -99,6 +99,8 @@ $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_bfb0077849dcff6f78acc
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_511ad20b830405120e69d1ccf1c42383'] = 'La mise à jour les remplace : ces modifications seront perdues. Comparez-les aux fichiers d\'origine, puis déplacez dans un module ce qui est encore utile.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_21fcf29446356b7dc7d83e64a8a1ad32'] = '{count} fichier(s) du cœur manquant(s)';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_8617c428c89f27779c404af9f0615658'] = 'Supprimés à la main, ou oubliés par une mise à jour ou un transfert incomplet.';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_30852154c96f177b1566016e377a28c8'] = '{count} fichier(s) du cœur illisible(s)';
+$_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_1ca4eaaa8cfe2b9ba8052e238240abab'] = 'Le serveur web ne peut pas les lire : ils n\'ont pas été comparés. Vérifiez leurs droits.';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_6a5f73fb03d1de033f5d587bc1ca0d0a'] = 'et {count} de plus';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_6b18ddef8aca1dcf1bb6a0f41c02772d'] = 'Fichiers du thème par défaut non vérifiés : {theme}';
 $_MODULE['<{glmigrationcheck}prestashop>glmigrationscanner_d0cda99df96228c99b587e4e4e7dbdce'] = 'Seul son nom a été lu. Les modifications faites à la main dans ses fichiers ne sont pas détectées, et une mise à jour peut les écraser : comparez-les avec le thème d\'origine.';
