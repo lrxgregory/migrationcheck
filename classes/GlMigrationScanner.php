@@ -178,6 +178,8 @@ class GlMigrationScanner
         }
 
         $installed = $this->installedModuleNames();
+        // Inventory of what the installed modules put in /override at install, built once:
+        // 'classes/Cart.php' => 'getordertotal' => array('mypayment'). A member nobody ships was added by hand.
         $shippedMembers = $this->shippedOverrideMembers($installed);
         $targetCore = $this->core($this->target);
         $count = 0;
@@ -591,6 +593,7 @@ class GlMigrationScanner
                 $this->oversizedFiles[] = $relative;
                 continue;
             }
+            // Read the file once, without running it: what it calls, declares and tests.
             $source = new GlMigrationSourceFile(Tools::file_get_contents($file));
             $usagesByFile[$relative] = $this->removedSymbolsIn($source, $file);
             // The overrides shipped by the module are compared once installed, in /override.
