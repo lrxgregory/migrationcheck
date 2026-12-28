@@ -448,6 +448,21 @@ foreach (array($schemaVersions[0], '1.7.8.11', end($schemaVersions)) as $version
     check("shipped list of $version", count($files) > 10000 && isset($files['classes/Product.php']));
 }
 
+$sameHash = GlMigrationCoreFiles::shortHash(md5("same\n"));
+$unreadableReference = array('classes/LabSame.php' => $sameHash, 'admin/functions.php' => $sameHash);
+$unreadableFile = $shopRoot . '/classes/LabSame.php';
+chmod($unreadableFile, 0);
+clearstatcache();
+if (is_readable($unreadableFile)) {
+    // root reads every file: the case cannot happen here.
+    echo "  skip  unreadable core file: this user reads every file\n";
+} else {
+    $unreadableResult = GlMigrationCoreFiles::compare($unreadableReference, $shopRoot, 'admin-lab');
+    $expectedResult = array('modified' => array(), 'missing' => array(), 'unreadable' => array('classes/LabSame.php'), 'count' => 1);
+    check('unreadable core file: reported, not compared, not counted', $unreadableResult === $expectedResult);
+}
+chmod($unreadableFile, 0644);
+
 $edgeCases = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/check-edge-cases.php');
 passthru($edgeCases, $edgeCasesStatus);
 $failures += $edgeCasesStatus === 0 ? 0 : 1;

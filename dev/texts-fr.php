@@ -152,6 +152,8 @@ return array(
     '{count} core file(s) modified' => '{count} fichier(s) du cœur modifié(s)',
     'The update replaces them: these changes will be lost. Compare them with the original files, then move what is still needed to a module.' => 'La mise à jour les remplace : ces modifications seront perdues. Comparez-les aux fichiers d\'origine, puis déplacez dans un module ce qui est encore utile.',
     '{count} core file(s) missing' => '{count} fichier(s) du cœur manquant(s)',
+    '{count} core file(s) not readable' => '{count} fichier(s) du cœur illisible(s)',
+    'The web server cannot read them, so they were not compared. Check their permissions.' => 'Le serveur web ne peut pas les lire : ils n\'ont pas été comparés. Vérifiez leurs droits.',
     'Deleted by hand, or left out by an incomplete update or transfer.' => 'Supprimés à la main, ou oubliés par une mise à jour ou un transfert incomplet.',
     'and {count} more' => 'et {count} de plus',
 
