@@ -106,7 +106,8 @@ foreach ($versions as $number => $version) {
 }
 ksort($contents);
 
-$lines = array(implode("\t", $versions));
+$lines = GlMigrationCoreFiles::$header;
+$lines[] = implode("\t", $versions);
 foreach ($contents as $path => $hashes) {
     $line = $path;
     foreach ($hashes as $hash => $numbers) {
