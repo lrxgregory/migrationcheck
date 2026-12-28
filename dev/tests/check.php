@@ -47,13 +47,14 @@ function removeShopRoot($root)
 function writeFileList($file, $damaged)
 {
     $same = GlMigrationCoreFiles::shortHash(md5("same\n"));
-    $lines = array(
+    $lines = GlMigrationCoreFiles::$header;
+    $lines = array_merge($lines, array(
         "1.7.0.0\t1.7.8.10\t1.7.8.11",
         "admin/functions.php\t$same 0-2",
         "classes/LabSame.php\tffffff 0-1\t$same 2-2",
         "classes/LabLineEndings.php\tffffff 1-1\t$same 0-0,2-2",
         "classes/LabOldVersion.php\t$same 0-1",
-    );
+    ));
     if ($damaged) {
         $lines[] = "classes/LabModified.php\t$same 0-2";
         $lines[] = "classes/LabMissing.php\t$same 0-2";

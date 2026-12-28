@@ -104,8 +104,9 @@ put('modules/labbig/labbig.php', 'class Labbig extends Module {}');
 for ($index = 0; $index < 400; ++$index) {
     put('modules/labbig/src/File' . $index . '.php', 'class File' . $index . ' {}');
 }
-put('modules/labbig/locked/Hidden.php', 'class Hidden {}');
-chmod(_PS_MODULE_DIR_ . 'labbig/locked', 0);
+// In a small module: labbig stops at the file limit, maybe before reaching this folder (the order depends on the filesystem).
+put('modules/labown/locked/Hidden.php', 'class Hidden {}');
+chmod(_PS_MODULE_DIR_ . 'labown/locked', 0);
 
 class Module
 {
